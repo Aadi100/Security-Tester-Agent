@@ -1,0 +1,15 @@
+{
+  "app": "C:\\secagent\\in\\DemoApp.exe", "seconds": 30, "exit_code": null, "notes": [],
+  "connections": ["93.184.216.34:80", "140.82.112.3:443"],
+  "listening": ["0.0.0.0:8080", "127.0.0.1:5000"],
+  "modules": ["C:\\Windows\\System32\\KERNEL32.DLL", "C:\\secagent\\in\\DemoApp.exe",
+              "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\DemoApp\\plugins\\update.dll"],
+  "children": [{"name": "cmd.exe", "path": "C:\\Windows\\System32\\cmd.exe", "cmd": "cmd.exe /c backup.bat --password=Hunter2Secret!"}],
+  "run_keys": [{"key": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "name": "DemoApp", "value": "C:\\Program Files\\Demo App\\DemoApp.exe --tray"}],
+  "services": [{"Name": "DemoSvc", "PathName": "C:\\Program Files\\Demo App\\svc.exe -k run", "StartName": "LocalSystem", "StartMode": "Auto"}],
+  "tasks": ["\\DemoAppUpdate"],
+  "files_written": ["C:\\Users\\WDAGUtilityAccount\\AppData\\Roaming\\DemoApp\\settings.ini"],
+  "files_copied": [{"source": "C:\\Users\\WDAGUtilityAccount\\AppData\\Roaming\\DemoApp\\settings.ini", "copy": "001.ini"}],
+  "weak_acls": [{"path": "C:\\Program Files\\Demo App", "who": ["BUILTIN\\Users: Modify, Synchronize"]}],
+  "computer": {"sandbox": true, "os": "10.0.26100.0"}
+}

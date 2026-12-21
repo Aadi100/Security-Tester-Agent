@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>secagent</title>
+<link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/theme.js"></script>
+</head>
+<body>
+<div id="login-view" class="login hidden">
+  <form id="login-form" class="panel login-card" novalidate>
+    <a class="brand" href="#/"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span>secagent</a>
+    <div class="stack-sm">
+      <h1>Sign in</h1>
+      <p class="muted">Use the admin password for this server.</p>
+    </div>
+    <label class="field"><span>Admin password</span>
+      <input id="login-pw" type="password" autocomplete="current-password" required></label>
+    <p id="login-err" class="form-error" role="alert"></p>
+    <button class="btn primary lg" type="submit" id="login-go">Sign in</button>
+  </form>
+  <p class="login-foot">Scan only systems you own or have written permission to test.</p>
+</div>
+
+<div id="app-view" class="shell hidden">
+  <div class="topbar">
+    <button class="btn ghost icon" id="menu-btn" type="button" aria-label="Open menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <a class="brand" href="#/"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span>secagent</a>
+  </div>
+  <aside class="side" id="side">
+    <a class="brand" href="#/"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span>secagent</a>
+    <nav id="nav" class="nav" aria-label="Main"></nav>
+    <div class="side-foot"><span id="version"></span><span>Authorized testing only</span></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+  <main id="main" class="main" tabindex="-1"></main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<dialog id="dialog"></dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>

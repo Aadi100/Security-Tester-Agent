@@ -1,0 +1,22 @@
+id: secagent-env-file-exposure
+info:
+  name: .env configuration file is public
+  author: secagent
+  severity: high
+  description: The site serves a .env file, which normally holds database passwords and API keys.
+  remediation: Remove .env from the web root, block it at the server, and rotate every secret it contained.
+  classification:
+    cwe-id: CWE-538
+  tags: exposure,config,env
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.env"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+      - type: regex
+        part: body
+        regex:
+          - "(?m)^[A-Z][A-Z0-9_]{2,}=.+"

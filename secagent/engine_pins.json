@@ -1,0 +1,170 @@
+{
+ "gitleaks": {
+  "version": "8.30.1",
+  "url": "https://github.com/gitleaks/gitleaks/releases/download/v{v}/{a}",
+  "platforms": {
+   "linux-x86_64": {
+    "asset": "gitleaks_8.30.1_linux_x64.tar.gz",
+    "sha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+   },
+   "linux-arm64": {
+    "asset": "gitleaks_8.30.1_linux_arm64.tar.gz",
+    "sha256": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080"
+   },
+   "darwin-x86_64": {
+    "asset": "gitleaks_8.30.1_darwin_x64.tar.gz",
+    "sha256": "dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709"
+   },
+   "darwin-arm64": {
+    "asset": "gitleaks_8.30.1_darwin_arm64.tar.gz",
+    "sha256": "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5"
+   },
+   "windows-x86_64": {
+    "asset": "gitleaks_8.30.1_windows_x64.zip",
+    "sha256": "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
+   },
+   "windows-arm64": {
+    "asset": "gitleaks_8.30.1_windows_arm64.zip",
+    "sha256": "b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f"
+   }
+  }
+ },
+ "trivy": {
+  "version": "0.77.0",
+  "url": "https://github.com/aquasecurity/trivy/releases/download/v{v}/{a}",
+  "platforms": {
+   "linux-x86_64": {
+    "asset": "trivy_0.77.0_Linux-64bit.tar.gz",
+    "sha256": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+   },
+   "linux-arm64": {
+    "asset": "trivy_0.77.0_Linux-ARM64.tar.gz",
+    "sha256": "fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595"
+   },
+   "darwin-x86_64": {
+    "asset": "trivy_0.77.0_macOS-64bit.tar.gz",
+    "sha256": "80418b41b3371b2013a28d438f6051e0d430ba6619a71efb4bcb423b367fdfd7"
+   },
+   "darwin-arm64": {
+    "asset": "trivy_0.77.0_macOS-ARM64.tar.gz",
+    "sha256": "83a0ed9b360e31c07b9bdfed3dadea01136f83fbe3b7f6f57112b2aa033783c5"
+   },
+   "windows-x86_64": {
+    "asset": "trivy_0.77.0_windows-64bit.zip",
+    "sha256": "a9edb7f1fa8cc1617368dc9012a949448f37e0649f3995028bf15d0915115ceb"
+   }
+  }
+ },
+ "grype": {
+  "version": "0.124.0",
+  "url": "https://github.com/anchore/grype/releases/download/v{v}/{a}",
+  "platforms": {
+   "linux-x86_64": {
+    "asset": "grype_0.124.0_linux_amd64.tar.gz",
+    "sha256": "eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe"
+   },
+   "linux-arm64": {
+    "asset": "grype_0.124.0_linux_arm64.tar.gz",
+    "sha256": "aa47fcf12b17facbb55c7d620ce2eb819e2bc4a2fd3f1b5a67c416532cb5f145"
+   },
+   "darwin-x86_64": {
+    "asset": "grype_0.124.0_darwin_amd64.tar.gz",
+    "sha256": "99d9e657523dd7299c7ec382ce1ee42749bbd8a1dce9f04dc4fcd4d35b83422e"
+   },
+   "darwin-arm64": {
+    "asset": "grype_0.124.0_darwin_arm64.tar.gz",
+    "sha256": "0b7a3ebc5060c8b5d45c3f888c8d51c7d07b722326618c4bd3b1cfcffc5ed2e8"
+   },
+   "windows-x86_64": {
+    "asset": "grype_0.124.0_windows_amd64.zip",
+    "sha256": "e9d699622f579ee1b0d59b2bac2a1acdde839a47f7fe38226310c694c278bcbb"
+   }
+  }
+ },
+ "syft": {
+  "version": "1.58.0",
+  "url": "https://github.com/anchore/syft/releases/download/v{v}/{a}",
+  "platforms": {
+   "linux-x86_64": {
+    "asset": "syft_1.58.0_linux_amd64.tar.gz",
+    "sha256": "8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8"
+   },
+   "linux-arm64": {
+    "asset": "syft_1.58.0_linux_arm64.tar.gz",
+    "sha256": "3d9c44f7ce58599d3bd81461dfec1db79d0df5590485376831b079896448b1e2"
+   },
+   "darwin-x86_64": {
+    "asset": "syft_1.58.0_darwin_amd64.tar.gz",
+    "sha256": "2c9a9b71cc4437e3cf32a4f1ff05867cb4afc8a8f7fa93ee1dc4dcd6de632cc4"
+   },
+   "darwin-arm64": {
+    "asset": "syft_1.58.0_darwin_arm64.tar.gz",
+    "sha256": "24818be31c9473ad791e80802412e0942da8a2747facb53432b0c3053a699053"
+   },
+   "windows-x86_64": {
+    "asset": "syft_1.58.0_windows_amd64.zip",
+    "sha256": "ded1dc54ffa38b527ec49d075ae3725ed1b772582c0388a848cfdaebbae73d5f"
+   },
+   "windows-arm64": {
+    "asset": "syft_1.58.0_windows_arm64.zip",
+    "sha256": "3e22ca65ced65243dcad2002f8e2b80b705aa8666c80d22fde418c83fe179254"
+   }
+  }
+ },
+ "nuclei": {
+  "version": "3.11.1",
+  "url": "https://github.com/projectdiscovery/nuclei/releases/download/v{v}/{a}",
+  "platforms": {
+   "linux-x86_64": {
+    "asset": "nuclei_3.11.1_linux_amd64.zip",
+    "sha256": "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6"
+   },
+   "linux-arm64": {
+    "asset": "nuclei_3.11.1_linux_arm64.zip",
+    "sha256": "8044e3d9768ba0a744b2872c1a87e813006f013da97ca9f50f7661a4203bec07"
+   },
+   "darwin-x86_64": {
+    "asset": "nuclei_3.11.1_macOS_amd64.zip",
+    "sha256": "75c47ce11e9dbd4288a1c895ed85e3c4df9f4acb8237d6d178da6dccd1628f2a"
+   },
+   "darwin-arm64": {
+    "asset": "nuclei_3.11.1_macOS_arm64.zip",
+    "sha256": "7d7e291addd1fc29a9bf8d089afe878a9799b20229cbea2fb1693fc40fd4c5f0"
+   },
+   "windows-x86_64": {
+    "asset": "nuclei_3.11.1_windows_amd64.zip",
+    "sha256": "bb6cb9ff8939b753f6fcab06fd30a15f5bc61d8382a597871334c007a85ff9d2"
+   }
+  }
+ },
+ "trufflehog": {
+  "version": "3.100.1",
+  "url": "https://github.com/trufflesecurity/trufflehog/releases/download/v{v}/{a}",
+  "platforms": {
+   "linux-x86_64": {
+    "asset": "trufflehog_3.100.1_linux_amd64.tar.gz",
+    "sha256": "b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69"
+   },
+   "linux-arm64": {
+    "asset": "trufflehog_3.100.1_linux_arm64.tar.gz",
+    "sha256": "017b4f2124199c164579caff85c07839be1c79f6e5908b0f1dd3bccc775c6452"
+   },
+   "darwin-x86_64": {
+    "asset": "trufflehog_3.100.1_darwin_amd64.tar.gz",
+    "sha256": "928cb350c72861077e1e05cca1570513418c54ad22a4fd61141f9fc97634c62f"
+   },
+   "darwin-arm64": {
+    "asset": "trufflehog_3.100.1_darwin_arm64.tar.gz",
+    "sha256": "baf7600403c029adcaabbc7efd262c5e26b7c654fb88d7334eb56682aaa2f000"
+   },
+   "windows-x86_64": {
+    "asset": "trufflehog_3.100.1_windows_amd64.tar.gz",
+    "sha256": "c09bf4660d3d38adb270932bb5cd58ee572867b315cf70dccfe3d217654016ea"
+   },
+   "windows-arm64": {
+    "asset": "trufflehog_3.100.1_windows_arm64.tar.gz",
+    "sha256": "cc7014d631b900836db8fc0892aa4dd4dc5a8674240ecc50185d740948935ed4"
+   }
+  }
+ }
+}

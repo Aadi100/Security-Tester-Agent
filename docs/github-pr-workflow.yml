@@ -1,0 +1,34 @@
+# Copy to .github/workflows/secagent-pr.yml in the repository you want checked.
+# Every pull request is scanned; only the issues it adds are reported, as one comment, notes on changed lines
+# and a "secagent" check you can require in branch protection.
+#
+# Pin actions to full commit SHAs (look them up on each action's releases page): tags can be moved, which is how
+# the 2025-2026 tj-actions and trivy-action compromises spread.
+name: secagent PR scan
+on:
+  pull_request:            # never pull_request_target: that would hand the PR's code a write token
+permissions:
+  contents: read
+  pull-requests: write     # the summary comment and line notes
+  statuses: write          # the pass/fail check
+jobs:
+  secagent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4            # replace with the full SHA of the release you use
+        with:
+          fetch-depth: 0                     # secagent needs the base commit to compare against
+          persist-credentials: false
+      - uses: YOUR-ORG/security-agent@v0.4.0 # where you host secagent (or ./path/to/security-agent in this repo)
+        with:
+          min-severity: high
+          fail-on-new: high
+          engines: semgrep,gitleaks,trivy
+      - uses: actions/upload-artifact@v4     # replace with the full SHA of the release you use
+        if: always()
+        with:
+          name: secagent-report
+          path: secagent-pr/
+# Pull requests from forks get a read-only token, so the comment can't be posted there; the result still appears
+# in the job summary and the uploaded report.

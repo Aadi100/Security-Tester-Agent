@@ -1,0 +1,21 @@
+id: secagent-git-config-exposure
+info:
+  name: Git repository config is downloadable
+  author: secagent
+  severity: medium
+  description: The site serves /.git/config, which usually means the whole repository (source code, history, secrets) can be downloaded.
+  remediation: Block /.git at the web server or CDN and deploy without the .git folder.
+  classification:
+    cwe-id: CWE-527
+  tags: exposure,git,config
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.git/config"
+    matchers-condition: and
+    matchers:
+      - type: status
+        status: [200]
+      - type: word
+        part: body
+        words: ["[core]"]

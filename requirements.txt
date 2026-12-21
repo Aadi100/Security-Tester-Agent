@@ -1,0 +1,5 @@
+# secagent's core needs only the Python 3.11+ standard library.
+# Optional extras:
+#   pip install anthropic>=2.0      AI planning + triage (--ai)
+#   pip install dnspython           DNS checks on machines without dig/nslookup
+#   pip install semgrep checkov     two professional engines that install with pip

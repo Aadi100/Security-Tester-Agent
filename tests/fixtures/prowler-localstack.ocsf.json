@@ -1,0 +1,2181 @@
+[
+ {
+  "message": "EBS Snapshot snap-b0c0bf7d is not Public.",
+  "metadata": {
+   "event_code": "ec2_ebs_public_snapshot",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "PASS",
+  "status_detail": "EBS Snapshot snap-b0c0bf7d is not Public.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "internet-exposed"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-modifying-snapshot-permissions.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/public-snapshots.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is not public",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_public_snapshot"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** with **public sharing** permissions (accessible by all AWS accounts) are identified, as opposed to snapshots shared privately with specific accounts.",
+   "title": "EBS snapshot is not public",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_public_snapshot-000000000000-us-east-1-snap-b0c0bf7d"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-b0c0bf7d",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-b0c0bf7d"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Keep snapshots **private** and share only with specific accounts under **least privilege**. Enable `Block public access for Amazon EBS snapshots` regionally. Prefer **CMEK encryption** and avoid sharing keys broadly. Regularly review sharing permissions and monitor snapshot usage.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_public_snapshot"
+   ]
+  },
+  "risk_details": "Public snapshots expose full volume contents, harming **confidentiality**. Any account can create a volume from the snapshot to read files, secrets, or database data, enabling **data exfiltration**, broad reconnaissance, and facilitating **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-61f12ab5 is not Public.",
+  "metadata": {
+   "event_code": "ec2_ebs_public_snapshot",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "PASS",
+  "status_detail": "EBS Snapshot snap-61f12ab5 is not Public.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "internet-exposed"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-modifying-snapshot-permissions.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/public-snapshots.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is not public",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_public_snapshot"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** with **public sharing** permissions (accessible by all AWS accounts) are identified, as opposed to snapshots shared privately with specific accounts.",
+   "title": "EBS snapshot is not public",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_public_snapshot-000000000000-us-east-1-snap-61f12ab5"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-61f12ab5",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-61f12ab5"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Keep snapshots **private** and share only with specific accounts under **least privilege**. Enable `Block public access for Amazon EBS snapshots` regionally. Prefer **CMEK encryption** and avoid sharing keys broadly. Regularly review sharing permissions and monitor snapshot usage.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_public_snapshot"
+   ]
+  },
+  "risk_details": "Public snapshots expose full volume contents, harming **confidentiality**. Any account can create a volume from the snapshot to read files, secrets, or database data, enabling **data exfiltration**, broad reconnaissance, and facilitating **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-b0c0bf7d is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-b0c0bf7d is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-b0c0bf7d"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-b0c0bf7d",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-b0c0bf7d"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-61f12ab5 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-61f12ab5 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-61f12ab5"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-61f12ab5",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-61f12ab5"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-ee3c42bb is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-ee3c42bb is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-ee3c42bb"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-ee3c42bb",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-ee3c42bb"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-3314f63e is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-3314f63e is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-3314f63e"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-3314f63e",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-3314f63e"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-6376f7b4 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-6376f7b4 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-6376f7b4"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-6376f7b4",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-6376f7b4"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-8270ff55 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-8270ff55 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-8270ff55"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-8270ff55",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-8270ff55"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-d5d031c4 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-d5d031c4 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-d5d031c4"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-d5d031c4",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-d5d031c4"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-2dab4435 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-2dab4435 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-2dab4435"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-2dab4435",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-2dab4435"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-57a62829 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-57a62829 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-57a62829"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-57a62829",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-57a62829"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-803886ce is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-803886ce is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-803886ce"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-803886ce",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-803886ce"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-a64ed182 is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-a64ed182 is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-a64ed182"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-a64ed182",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-a64ed182"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "EBS Snapshot snap-75cbc72a is unencrypted.",
+  "metadata": {
+   "event_code": "ec2_ebs_snapshots_encrypted",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "EBS Snapshot snap-75cbc72a is unencrypted.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "encryption"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html#encryption-by-default",
+    "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/EBS/snapshot-encrypted.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "ec2",
+    "name": "EBS snapshot is encrypted",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "ec2_ebs_snapshots_encrypted"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**EBS snapshots** are evaluated for **encryption at rest** with AWS KMS. The finding identifies snapshots where encryption is not enabled.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Automated Collection",
+      "src_url": "https://attack.mitre.org/techniques/T1119/",
+      "uid": "T1119"
+     }
+    }
+   ],
+   "title": "EBS snapshot is encrypted",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-ec2_ebs_snapshots_encrypted-000000000000-us-east-1-snap-75cbc72a"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "ec2"
+    },
+    "labels": [],
+    "name": "snap-75cbc72a",
+    "type": "AwsEc2Volume",
+    "uid": "arn:aws:ec2:us-east-1:000000000000:snapshot/snap-75cbc72a"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Encrypt all **EBS snapshots** and enable `encryption by default` to prevent unencrypted creations and copies. Use **customer-managed KMS keys** for control and rotation, restrict snapshot sharing, and enforce **least privilege** on snapshot and key permissions as **defense in depth**.",
+   "references": [
+    "https://hub.prowler.com/check/ec2_ebs_snapshots_encrypted"
+   ]
+  },
+  "risk_details": "Unencrypted snapshots expose complete disk images to anyone with snapshot access or if mis-shared. Attackers can exfiltrate data, harvest credentials, and clone volumes for offline analysis, compromising **confidentiality** and enabling **lateral movement**.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "User dev-alice has Console Password enabled but MFA disabled.",
+  "metadata": {
+   "event_code": "iam_user_mfa_enabled_console_access",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 4,
+  "severity": "High",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "User dev-alice has Console Password enabled but MFA disabled.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "identity-access"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_mfa_enable_virtual.html",
+    "https://www.trendmicro.com/trendaivisiononecloudriskmanagement/knowledge-base/aws/IAM/iam-user-multi-factor-authentication-enabled.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "iam",
+    "name": "IAM user has MFA enabled for console access or no console password is set",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "iam_user_mfa_enabled_console_access"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**IAM users** that have a console password are expected to have **multi-factor authentication** enabled. The evaluation identifies users who can sign in to the AWS Management Console but do not have an active MFA device associated.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Defense Evasion"
+     },
+     "technique": {
+      "name": "Valid Accounts",
+      "src_url": "https://attack.mitre.org/techniques/T1078/",
+      "uid": "T1078"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Persistence"
+     },
+     "technique": {
+      "name": "Valid Accounts",
+      "src_url": "https://attack.mitre.org/techniques/T1078/",
+      "uid": "T1078"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Privilege Escalation"
+     },
+     "technique": {
+      "name": "Valid Accounts",
+      "src_url": "https://attack.mitre.org/techniques/T1078/",
+      "uid": "T1078"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Initial Access"
+     },
+     "technique": {
+      "name": "Valid Accounts",
+      "src_url": "https://attack.mitre.org/techniques/T1078/",
+      "uid": "T1078"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Persistence"
+     },
+     "technique": {
+      "name": "Account Manipulation",
+      "src_url": "https://attack.mitre.org/techniques/T1098/",
+      "uid": "T1098"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Credential Access"
+     },
+     "technique": {
+      "name": "Modify Authentication Process",
+      "src_url": "https://attack.mitre.org/techniques/T1556/",
+      "uid": "T1556"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Defense Evasion"
+     },
+     "technique": {
+      "name": "Modify Authentication Process",
+      "src_url": "https://attack.mitre.org/techniques/T1556/",
+      "uid": "T1556"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Persistence"
+     },
+     "technique": {
+      "name": "Modify Authentication Process",
+      "src_url": "https://attack.mitre.org/techniques/T1556/",
+      "uid": "T1556"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Defense Evasion"
+     },
+     "technique": {
+      "name": "Use Alternate Authentication Material",
+      "src_url": "https://attack.mitre.org/techniques/T1550/",
+      "uid": "T1550"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Lateral Movement"
+     },
+     "technique": {
+      "name": "Use Alternate Authentication Material",
+      "src_url": "https://attack.mitre.org/techniques/T1550/",
+      "uid": "T1550"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Credential Access"
+     },
+     "technique": {
+      "name": "Brute Force",
+      "src_url": "https://attack.mitre.org/techniques/T1110/",
+      "uid": "T1110"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Credential Access"
+     },
+     "technique": {
+      "name": "Network Sniffing",
+      "src_url": "https://attack.mitre.org/techniques/T1040/",
+      "uid": "T1040"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Discovery"
+     },
+     "technique": {
+      "name": "Network Sniffing",
+      "src_url": "https://attack.mitre.org/techniques/T1040/",
+      "uid": "T1040"
+     }
+    },
+    {
+     "tactic": {
+      "name": "Discovery"
+     },
+     "technique": {
+      "name": "Cloud Service Dashboard",
+      "src_url": "https://attack.mitre.org/techniques/T1538/",
+      "uid": "T1538"
+     }
+    }
+   ],
+   "title": "IAM user has MFA enabled for console access or no console password is set",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/CIS AWS Foundations Benchmark",
+    "TTPs/Initial Access",
+    "TTPs/Credential Access"
+   ],
+   "uid": "prowler-aws-iam_user_mfa_enabled_console_access-000000000000-us-east-1-dev-alice"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "iam"
+    },
+    "labels": [],
+    "name": "dev-alice",
+    "type": "AwsIamUser",
+    "uid": "arn:aws:iam::000000000000:user/dev-alice"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Enforce **MFA** for all console-capable IAM users; prefer **phishing-resistant** authenticators (FIDO2/security keys) and register backups. Remove console passwords for users that don't need them and favor **federation/SSO**. Apply least privilege and require MFA for sensitive actions to prevent unauthorized changes.",
+   "references": [
+    "https://hub.prowler.com/check/iam_user_mfa_enabled_console_access"
+   ]
+  },
+  "risk_details": "Without **MFA**, a stolen or brute-forced password grants full interactive access. Attackers can: - Change policies or keys - Exfiltrate data - Create backdoor users - Disable logging. This enables account takeover, threatens confidentiality and integrity, and can disrupt availability.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "S3 Bucket shop-backups has public access due to bucket policy.",
+  "metadata": {
+   "event_code": "s3_bucket_public_access",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "S3 Bucket shop-backups has public access due to bucket policy.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "internet-exposed"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/id_id/kitchensink/latest/testguide/access-control-block-public-access.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "s3",
+    "name": "S3 bucket is not publicly accessible to Everyone or Authenticated Users",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "s3_bucket_public_access"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**Amazon S3 buckets** are evaluated for **public access** via ACLs and bucket policies. The check identifies account or bucket `PublicAccessBlock` protections (`IgnorePublicAcls`, `RestrictPublicBuckets`) and flags buckets granting group access to `AllUsers` or `AuthenticatedUsers`, or with a public bucket policy.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Data from Cloud Storage",
+      "src_url": "https://attack.mitre.org/techniques/T1530/",
+      "uid": "T1530"
+     }
+    }
+   ],
+   "title": "S3 bucket is not publicly accessible to Everyone or Authenticated Users",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices/Network Reachability",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/CIS AWS Foundations Benchmark",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-s3_bucket_public_access-000000000000-us-east-1-shop-backups"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "s3"
+    },
+    "labels": [],
+    "name": "shop-backups",
+    "type": "AwsS3Bucket",
+    "uid": "arn:aws:s3:::shop-backups"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Enforce defense in depth: enable **S3 Block Public Access** at org/account and bucket levels (`BlockPublicAcls`, `IgnorePublicAcls`, `BlockPublicPolicy`, `RestrictPublicBuckets`). Apply **least privilege** with explicit principals; avoid ACLs via Object Ownership. Use private access patterns (e.g., CloudFront OAC or presigned URLs) and monitor with analyzers.",
+   "references": [
+    "https://hub.prowler.com/check/s3_bucket_public_access"
+   ]
+  },
+  "risk_details": "Publicly accessible buckets jeopardize **confidentiality** through unauthenticated reads, **integrity** through write or ACL changes, and **availability** via object deletion or overwrite. Attackers can mass-exfiltrate data, host malware, or pivot after discovering secrets stored in objects.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ },
+ {
+  "message": "S3 Bucket shop-logs has public access due to bucket ACL.",
+  "metadata": {
+   "event_code": "s3_bucket_public_access",
+   "product": {
+    "name": "Prowler",
+    "uid": "prowler",
+    "vendor_name": "Prowler",
+    "version": "5.55.0"
+   },
+   "profiles": [
+    "cloud",
+    "datetime"
+   ],
+   "tenant_uid": "",
+   "version": "1.5.0"
+  },
+  "severity_id": 5,
+  "severity": "Critical",
+  "status": "New",
+  "status_code": "FAIL",
+  "status_detail": "S3 Bucket shop-logs has public access due to bucket ACL.",
+  "status_id": 1,
+  "unmapped": {
+   "related_url": "",
+   "categories": [
+    "internet-exposed"
+   ],
+   "depends_on": [],
+   "related_to": [],
+   "additional_urls": [
+    "https://docs.aws.amazon.com/id_id/kitchensink/latest/testguide/access-control-block-public-access.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html"
+   ],
+   "notes": "",
+   "scan_id": "01a2951e-63f7-73fc-8197-9dbbc2dafddb",
+   "provider_uid": "000000000000",
+   "provider": "aws"
+  },
+  "activity_name": "Create",
+  "activity_id": 1,
+  "finding_info": {
+   "analytic": {
+    "category": "s3",
+    "name": "S3 bucket is not publicly accessible to Everyone or Authenticated Users",
+    "type": "Rule",
+    "type_id": 1,
+    "uid": "s3_bucket_public_access"
+   },
+   "created_time": 1797798126,
+   "created_time_dt": "2026-12-20T20:22:06.583692",
+   "desc": "**Amazon S3 buckets** are evaluated for **public access** via ACLs and bucket policies. The check identifies account or bucket `PublicAccessBlock` protections (`IgnorePublicAcls`, `RestrictPublicBuckets`) and flags buckets granting group access to `AllUsers` or `AuthenticatedUsers`, or with a public bucket policy.",
+   "attacks": [
+    {
+     "tactic": {
+      "name": "Collection"
+     },
+     "technique": {
+      "name": "Data from Cloud Storage",
+      "src_url": "https://attack.mitre.org/techniques/T1530/",
+      "uid": "T1530"
+     }
+    }
+   ],
+   "title": "S3 bucket is not publicly accessible to Everyone or Authenticated Users",
+   "types": [
+    "Software and Configuration Checks/AWS Security Best Practices/Network Reachability",
+    "Software and Configuration Checks/Industry and Regulatory Standards/AWS Foundational Security Best Practices",
+    "Software and Configuration Checks/Industry and Regulatory Standards/CIS AWS Foundations Benchmark",
+    "Effects/Data Exposure"
+   ],
+   "uid": "prowler-aws-s3_bucket_public_access-000000000000-us-east-1-shop-logs"
+  },
+  "resources": [
+   {
+    "cloud_partition": "aws",
+    "region": "us-east-1",
+    "data": {
+     "details": ""
+    },
+    "group": {
+     "name": "s3"
+    },
+    "labels": [],
+    "name": "shop-logs",
+    "type": "AwsS3Bucket",
+    "uid": "arn:aws:s3:::shop-logs"
+   }
+  ],
+  "category_name": "Findings",
+  "category_uid": 2,
+  "class_name": "Detection Finding",
+  "class_uid": 2004,
+  "cloud": {
+   "account": {
+    "name": "",
+    "type": "AWS Account",
+    "type_id": 10,
+    "uid": "000000000000",
+    "labels": []
+   },
+   "org": {
+    "name": "",
+    "ou_uid": "",
+    "ou_name": "",
+    "uid": ""
+   },
+   "provider": "aws",
+   "region": "us-east-1"
+  },
+  "remediation": {
+   "desc": "Enforce defense in depth: enable **S3 Block Public Access** at org/account and bucket levels (`BlockPublicAcls`, `IgnorePublicAcls`, `BlockPublicPolicy`, `RestrictPublicBuckets`). Apply **least privilege** with explicit principals; avoid ACLs via Object Ownership. Use private access patterns (e.g., CloudFront OAC or presigned URLs) and monitor with analyzers.",
+   "references": [
+    "https://hub.prowler.com/check/s3_bucket_public_access"
+   ]
+  },
+  "risk_details": "Publicly accessible buckets jeopardize **confidentiality** through unauthenticated reads, **integrity** through write or ACL changes, and **availability** via object deletion or overwrite. Attackers can mass-exfiltrate data, host malware, or pivot after discovering secrets stored in objects.",
+  "time": 1797798126,
+  "time_dt": "2026-12-20T20:22:06.583692",
+  "type_uid": 200401,
+  "type_name": "Detection Finding: Create"
+ }
+]

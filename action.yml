@@ -1,0 +1,65 @@
+name: secagent pull request scan
+description: Scan a pull request and report only the security issues it adds, as one PR comment, line notes and a check.
+author: secagent
+branding:
+  icon: shield
+  color: green
+inputs:
+  path:
+    description: Folder of the git checkout (use actions/checkout with fetch-depth 0)
+    default: "."
+  min-severity:
+    description: Lowest severity listed in the PR comment (critical, high, medium, low, info)
+    default: high
+  fail-on-new:
+    description: Fail the check when the PR adds an issue at least this severe (or "never")
+    default: high
+  engines:
+    description: Extra engines to install, comma-separated (semgrep, checkov, gitleaks, trufflehog, trivy, grype, osv-scanner). Built-in checks always run.
+    default: semgrep,gitleaks,trivy
+  comment:
+    description: Post or update one summary comment on the PR
+    default: "true"
+  inline:
+    description: Add notes on the changed lines
+    default: "true"
+  status:
+    description: Set a pass/fail commit status named secagent
+    default: "true"
+  token:
+    description: Token used to comment; the default job token is enough
+    default: ${{ github.token }}
+outputs:
+  report-dir:
+    description: Folder with report.html, report.sarif, pr.json and pr-comment.md
+    value: secagent-pr
+runs:
+  using: composite
+  steps:
+    - name: secagent
+      shell: bash
+      env:
+        # inputs pass through the environment, never pasted into the script, so a crafted value can't run commands
+        SA_PATH: ${{ inputs.path }}
+        SA_MIN: ${{ inputs.min-severity }}
+        SA_FAIL: ${{ inputs.fail-on-new }}
+        SA_ENGINES: ${{ inputs.engines }}
+        SA_COMMENT: ${{ inputs.comment }}
+        SA_INLINE: ${{ inputs.inline }}
+        SA_STATUS: ${{ inputs.status }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        if [ "${GITHUB_EVENT_NAME}" = "pull_request_target" ]; then
+          echo "::error::Don't run secagent on pull_request_target: it would give the PR's code a write token. Use pull_request."
+          exit 2
+        fi
+        python3 -m venv "${RUNNER_TEMP}/secagent-venv"
+        source "${RUNNER_TEMP}/secagent-venv/bin/activate"
+        python -m pip install --quiet --disable-pip-version-check "${GITHUB_ACTION_PATH}"
+        if [ -n "${SA_ENGINES}" ]; then secagent setup --mode native --only "${SA_ENGINES}" || echo "::warning::some engines did not install; built-in checks still run"; fi
+        args=(--github --no-docker --min-severity "${SA_MIN}" --fail-on-new "${SA_FAIL}" --out secagent-pr)
+        [ "${SA_COMMENT}" = "true" ] || args+=(--no-comment)
+        [ "${SA_INLINE}" = "true" ] || args+=(--no-inline)
+        [ "${SA_STATUS}" = "true" ] || args+=(--no-status)
+        secagent pr "${SA_PATH}" "${args[@]}"

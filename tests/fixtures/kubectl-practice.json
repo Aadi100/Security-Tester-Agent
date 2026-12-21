@@ -1,0 +1,685 @@
+{
+ "version": {
+  "serverVersion": {
+   "major": "1",
+   "minor": "31",
+   "gitVersion": "v1.31.4+k3s1",
+   "gitCommit": "a562d090b05cf8d55b6a8b57556787c24c8ce21a",
+   "gitTreeState": "clean",
+   "buildDate": "2024-12-18T15:49:44Z",
+   "goVersion": "go1.22.9",
+   "compiler": "gc",
+   "platform": "linux/amd64"
+  }
+ },
+ "deployments": {
+  "items": [
+   {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+     "name": "api",
+     "namespace": "secure"
+    },
+    "spec": {
+     "progressDeadlineSeconds": 600,
+     "replicas": 1,
+     "revisionHistoryLimit": 10,
+     "selector": {
+      "matchLabels": {
+       "app": "api"
+      }
+     },
+     "strategy": {
+      "rollingUpdate": {
+       "maxSurge": "25%",
+       "maxUnavailable": "25%"
+      },
+      "type": "RollingUpdate"
+     },
+     "template": {
+      "metadata": {
+       "creationTimestamp": null,
+       "labels": {
+        "app": "api"
+       }
+      },
+      "spec": {
+       "automountServiceAccountToken": false,
+       "containers": [
+        {
+         "image": "ghcr.io/example/api:1.4.2@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+         "imagePullPolicy": "IfNotPresent",
+         "name": "api",
+         "resources": {
+          "limits": {
+           "cpu": "500m",
+           "memory": "256Mi"
+          },
+          "requests": {
+           "cpu": "100m",
+           "memory": "128Mi"
+          }
+         },
+         "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+           "drop": [
+            "ALL"
+           ]
+          },
+          "readOnlyRootFilesystem": true
+         },
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File"
+        }
+       ],
+       "dnsPolicy": "ClusterFirst",
+       "restartPolicy": "Always",
+       "schedulerName": "default-scheduler",
+       "securityContext": {
+        "runAsNonRoot": true,
+        "runAsUser": 10001,
+        "seccompProfile": {
+         "type": "RuntimeDefault"
+        }
+       },
+       "terminationGracePeriodSeconds": 30
+      }
+     }
+    }
+   },
+   {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+     "name": "web",
+     "namespace": "shop"
+    },
+    "spec": {
+     "progressDeadlineSeconds": 600,
+     "replicas": 1,
+     "revisionHistoryLimit": 10,
+     "selector": {
+      "matchLabels": {
+       "app": "web"
+      }
+     },
+     "strategy": {
+      "rollingUpdate": {
+       "maxSurge": "25%",
+       "maxUnavailable": "25%"
+      },
+      "type": "RollingUpdate"
+     },
+     "template": {
+      "metadata": {
+       "creationTimestamp": null,
+       "labels": {
+        "app": "web"
+       }
+      },
+      "spec": {
+       "containers": [
+        {
+         "env": [
+          {
+           "name": "DB_PASSWORD",
+           "value": "Sup3rS3cretPassw0rd!"
+          },
+          {
+           "name": "STRIPE_KEY",
+           "value": "not-a-real-stripe-key-123456"
+          }
+         ],
+         "image": "nginx:latest",
+         "imagePullPolicy": "Always",
+         "name": "web",
+         "resources": {},
+         "securityContext": {
+          "capabilities": {
+           "add": [
+            "SYS_ADMIN"
+           ]
+          },
+          "privileged": true
+         },
+         "terminationMessagePath": "/dev/termination-log",
+         "terminationMessagePolicy": "File",
+         "volumeMounts": [
+          {
+           "mountPath": "/var/run/docker.sock",
+           "name": "dock"
+          }
+         ]
+        }
+       ],
+       "dnsPolicy": "ClusterFirst",
+       "hostNetwork": true,
+       "restartPolicy": "Always",
+       "schedulerName": "default-scheduler",
+       "securityContext": {},
+       "terminationGracePeriodSeconds": 30,
+       "volumes": [
+        {
+         "hostPath": {
+          "path": "/var/run/docker.sock",
+          "type": ""
+         },
+         "name": "dock"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ "daemonsets": {
+  "items": []
+ },
+ "statefulsets": {
+  "items": []
+ },
+ "cronjobs": {
+  "items": []
+ },
+ "pods": {
+  "items": [
+   {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+     "generateName": "api-754c94d748-",
+     "labels": {
+      "app": "api",
+      "pod-template-hash": "754c94d748"
+     },
+     "name": "api-754c94d748-fb2dl",
+     "namespace": "secure",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "api-754c94d748",
+       "uid": "cafa9336-d79f-4d93-a6f9-a19dd77c40e2"
+      }
+     ]
+    },
+    "spec": {
+     "automountServiceAccountToken": false,
+     "containers": [
+      {
+       "image": "ghcr.io/example/api:1.4.2@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+       "imagePullPolicy": "IfNotPresent",
+       "name": "api",
+       "resources": {
+        "limits": {
+         "cpu": "500m",
+         "memory": "256Mi"
+        },
+        "requests": {
+         "cpu": "100m",
+         "memory": "128Mi"
+        }
+       },
+       "securityContext": {
+        "allowPrivilegeEscalation": false,
+        "capabilities": {
+         "drop": [
+          "ALL"
+         ]
+        },
+        "readOnlyRootFilesystem": true
+       },
+       "terminationMessagePath": "/dev/termination-log",
+       "terminationMessagePolicy": "File"
+      }
+     ],
+     "dnsPolicy": "ClusterFirst",
+     "enableServiceLinks": true,
+     "nodeName": "66a75bc3c6ca",
+     "preemptionPolicy": "PreemptLowerPriority",
+     "priority": 0,
+     "restartPolicy": "Always",
+     "schedulerName": "default-scheduler",
+     "securityContext": {
+      "runAsNonRoot": true,
+      "runAsUser": 10001,
+      "seccompProfile": {
+       "type": "RuntimeDefault"
+      }
+     },
+     "serviceAccount": "default",
+     "serviceAccountName": "default",
+     "terminationGracePeriodSeconds": 30,
+     "tolerations": [
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/not-ready",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      },
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/unreachable",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      }
+     ]
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+     "generateName": "web-bd4df4d5f-",
+     "labels": {
+      "app": "web",
+      "pod-template-hash": "bd4df4d5f"
+     },
+     "name": "web-bd4df4d5f-c99g9",
+     "namespace": "shop",
+     "ownerReferences": [
+      {
+       "apiVersion": "apps/v1",
+       "blockOwnerDeletion": true,
+       "controller": true,
+       "kind": "ReplicaSet",
+       "name": "web-bd4df4d5f",
+       "uid": "88c5176c-5df9-4dc0-b59b-cebefacc0836"
+      }
+     ]
+    },
+    "spec": {
+     "containers": [
+      {
+       "env": [
+        {
+         "name": "DB_PASSWORD",
+         "value": "Sup3rS3cretPassw0rd!"
+        },
+        {
+         "name": "STRIPE_KEY",
+         "value": "not-a-real-stripe-key-123456"
+        }
+       ],
+       "image": "nginx:latest",
+       "imagePullPolicy": "Always",
+       "name": "web",
+       "resources": {},
+       "securityContext": {
+        "capabilities": {
+         "add": [
+          "SYS_ADMIN"
+         ]
+        },
+        "privileged": true
+       },
+       "terminationMessagePath": "/dev/termination-log",
+       "terminationMessagePolicy": "File",
+       "volumeMounts": [
+        {
+         "mountPath": "/var/run/docker.sock",
+         "name": "dock"
+        },
+        {
+         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+         "name": "kube-api-access-4wxj4",
+         "readOnly": true
+        }
+       ]
+      }
+     ],
+     "dnsPolicy": "ClusterFirst",
+     "enableServiceLinks": true,
+     "hostNetwork": true,
+     "nodeName": "66a75bc3c6ca",
+     "preemptionPolicy": "PreemptLowerPriority",
+     "priority": 0,
+     "restartPolicy": "Always",
+     "schedulerName": "default-scheduler",
+     "securityContext": {},
+     "serviceAccount": "default",
+     "serviceAccountName": "default",
+     "terminationGracePeriodSeconds": 30,
+     "tolerations": [
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/not-ready",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      },
+      {
+       "effect": "NoExecute",
+       "key": "node.kubernetes.io/unreachable",
+       "operator": "Exists",
+       "tolerationSeconds": 300
+      }
+     ],
+     "volumes": [
+      {
+       "hostPath": {
+        "path": "/var/run/docker.sock",
+        "type": ""
+       },
+       "name": "dock"
+      },
+      {
+       "name": "kube-api-access-4wxj4",
+       "projected": {
+        "defaultMode": 420,
+        "sources": [
+         {
+          "serviceAccountToken": {
+           "expirationSeconds": 3607,
+           "path": "token"
+          }
+         },
+         {
+          "configMap": {
+           "items": [
+            {
+             "key": "ca.crt",
+             "path": "ca.crt"
+            }
+           ],
+           "name": "kube-root-ca.crt"
+          }
+         },
+         {
+          "downwardAPI": {
+           "items": [
+            {
+             "fieldRef": {
+              "apiVersion": "v1",
+              "fieldPath": "metadata.namespace"
+             },
+             "path": "namespace"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "networkpolicies": {
+  "items": [
+   {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+     "name": "default-deny",
+     "namespace": "secure"
+    },
+    "spec": {
+     "podSelector": {},
+     "policyTypes": [
+      "Ingress",
+      "Egress"
+     ]
+    }
+   }
+  ]
+ },
+ "services": {
+  "items": [
+   {
+    "apiVersion": "v1",
+    "kind": "Service",
+    "metadata": {
+     "labels": {
+      "component": "apiserver",
+      "provider": "kubernetes"
+     },
+     "name": "kubernetes",
+     "namespace": "default"
+    },
+    "spec": {
+     "clusterIP": "10.43.0.1",
+     "clusterIPs": [
+      "10.43.0.1"
+     ],
+     "internalTrafficPolicy": "Cluster",
+     "ipFamilies": [
+      "IPv4"
+     ],
+     "ipFamilyPolicy": "SingleStack",
+     "ports": [
+      {
+       "name": "https",
+       "port": 443,
+       "protocol": "TCP",
+       "targetPort": 6443
+      }
+     ],
+     "sessionAffinity": "None",
+     "type": "ClusterIP"
+    }
+   },
+   {
+    "apiVersion": "v1",
+    "kind": "Service",
+    "metadata": {
+     "finalizers": [
+      "service.kubernetes.io/load-balancer-cleanup"
+     ],
+     "name": "web",
+     "namespace": "shop"
+    },
+    "spec": {
+     "allocateLoadBalancerNodePorts": true,
+     "clusterIP": "10.43.119.211",
+     "clusterIPs": [
+      "10.43.119.211"
+     ],
+     "externalTrafficPolicy": "Cluster",
+     "internalTrafficPolicy": "Cluster",
+     "ipFamilies": [
+      "IPv4"
+     ],
+     "ipFamilyPolicy": "SingleStack",
+     "ports": [
+      {
+       "nodePort": 30217,
+       "port": 80,
+       "protocol": "TCP",
+       "targetPort": 80
+      }
+     ],
+     "selector": {
+      "app": "web"
+     },
+     "sessionAffinity": "None",
+     "type": "LoadBalancer"
+    }
+   }
+  ]
+ },
+ "roles": {
+  "items": [
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": {
+     "name": "do-anything",
+     "namespace": "shop"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       "*"
+      ],
+      "resources": [
+       "*"
+      ],
+      "verbs": [
+       "*"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "rolebindings": {
+  "items": []
+ },
+ "clusterroles": {
+  "items": [
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRole",
+    "metadata": {
+     "labels": {
+      "kubernetes.io/bootstrapping": "rbac-defaults"
+     },
+     "name": "cluster-admin"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       "*"
+      ],
+      "resources": [
+       "*"
+      ],
+      "verbs": [
+       "*"
+      ]
+     },
+     {
+      "nonResourceURLs": [
+       "*"
+      ],
+      "verbs": [
+       "*"
+      ]
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRole",
+    "metadata": {
+     "name": "secret-reader"
+    },
+    "rules": [
+     {
+      "apiGroups": [
+       ""
+      ],
+      "resources": [
+       "secrets"
+      ],
+      "verbs": [
+       "get",
+       "list"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "clusterrolebindings": {
+  "items": [
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRoleBinding",
+    "metadata": {
+     "name": "everyone-view-secrets"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "ClusterRole",
+     "name": "secret-reader"
+    },
+    "subjects": [
+     {
+      "apiGroup": "rbac.authorization.k8s.io",
+      "kind": "Group",
+      "name": "system:authenticated"
+     }
+    ]
+   },
+   {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRoleBinding",
+    "metadata": {
+     "name": "shop-default-admin"
+    },
+    "roleRef": {
+     "apiGroup": "rbac.authorization.k8s.io",
+     "kind": "ClusterRole",
+     "name": "cluster-admin"
+    },
+    "subjects": [
+     {
+      "kind": "ServiceAccount",
+      "name": "default",
+      "namespace": "shop"
+     }
+    ]
+   }
+  ]
+ },
+ "namespaces": {
+  "items": [
+   {
+    "metadata": {
+     "labels": {
+      "kubernetes.io/metadata.name": "default"
+     },
+     "name": "default"
+    }
+   },
+   {
+    "metadata": {
+     "labels": {
+      "kubernetes.io/metadata.name": "kube-node-lease"
+     },
+     "name": "kube-node-lease"
+    }
+   },
+   {
+    "metadata": {
+     "labels": {
+      "kubernetes.io/metadata.name": "kube-public"
+     },
+     "name": "kube-public"
+    }
+   },
+   {
+    "metadata": {
+     "labels": {
+      "kubernetes.io/metadata.name": "kube-system"
+     },
+     "name": "kube-system"
+    }
+   },
+   {
+    "metadata": {
+     "labels": {
+      "kubernetes.io/metadata.name": "secure",
+      "pod-security.kubernetes.io/enforce": "restricted"
+     },
+     "name": "secure"
+    }
+   },
+   {
+    "metadata": {
+     "labels": {
+      "kubernetes.io/metadata.name": "shop"
+     },
+     "name": "shop"
+    }
+   }
+  ]
+ }
+}

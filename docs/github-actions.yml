@@ -1,0 +1,43 @@
+# Example workflow: copy to .github/workflows/secagent.yml in the repository you want to scan.
+# Pin third-party actions to full commit SHAs (look them up on each action's releases page) — tags can be moved,
+# which is how the 2025-2026 tj-actions and trivy-action compromises spread.
+name: secagent
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  security-events: write      # upload SARIF to code scanning
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # replace with the full SHA of the release you use
+        with:
+          fetch-depth: 0                   # full history lets Gitleaks find secrets in old commits
+      - uses: actions/setup-python@v5      # replace with the full SHA of the release you use
+        with:
+          python-version: "3.12"
+      - name: Install secagent and pip-installable engines
+        run: |
+          pip install ./tools/security-agent    # or wherever you keep secagent
+          pip install semgrep checkov
+      - name: Restore last report from main (for --baseline)
+        uses: actions/cache@v4             # replace with the full SHA of the release you use
+        with:
+          path: baseline
+          key: secagent-baseline-${{ github.base_ref || 'main' }}
+      - name: Scan
+        run: |
+          BASE=""
+          [ -f baseline/report.json ] && BASE="--baseline baseline/report.json"
+          secagent scan . --profile standard --fail-on high $BASE --out secagent-report
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3   # replace with the full SHA of the release you use
+        with:
+          sarif_file: secagent-report/report.sarif
+      - name: Save baseline on main
+        if: github.ref == 'refs/heads/main' && always()
+        run: mkdir -p baseline && cp secagent-report/report.json baseline/

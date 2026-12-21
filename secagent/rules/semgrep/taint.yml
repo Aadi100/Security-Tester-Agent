@@ -1,0 +1,153 @@
+# secagent bundled Semgrep/Opengrep rules (MIT, written for secagent). Taint-tracking rules: they report only
+# when data from an HTTP request actually reaches a dangerous call, which keeps false positives low.
+rules:
+  - id: secagent.python.request-to-sql
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Data from the HTTP request reaches a SQL query string (SQL injection). Use query parameters instead.
+    metadata: {cwe: ["CWE-89: SQL Injection"], owasp: ["A05:2025 - Injection"], confidence: HIGH}
+    pattern-sources:
+      - pattern-either:
+          - pattern: flask.request.$ATTR
+          - pattern: request.$ATTR
+          - pattern: request.$ATTR.get(...)
+          - pattern: request.$ATTR[...]
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.execute($Q, ...)
+              - pattern: $C.executemany($Q, ...)
+              - pattern: $C.raw($Q, ...)
+              - pattern: sqlalchemy.text($Q)
+          - focus-metavariable: $Q
+
+  - id: secagent.python.request-to-shell
+    mode: taint
+    languages: [python]
+    severity: ERROR
+    message: Data from the HTTP request reaches a shell command (command injection). Pass an argument list without shell=True.
+    metadata: {cwe: ["CWE-78: OS Command Injection"], owasp: ["A05:2025 - Injection"], confidence: HIGH}
+    pattern-sources:
+      - pattern-either:
+          - pattern: flask.request.$ATTR
+          - pattern: request.$ATTR
+    pattern-sinks:
+      - pattern-either:
+          - pattern: os.system(...)
+          - pattern: os.popen(...)
+          - pattern: subprocess.$F(..., shell=True, ...)
+
+  - id: secagent.python.request-to-url-fetch
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: A URL from the HTTP request is fetched by the server (SSRF). Allow-list hosts and block internal addresses.
+    metadata: {cwe: ["CWE-918: Server-Side Request Forgery"], owasp: ["A01:2025 - Broken Access Control"], confidence: MEDIUM}
+    pattern-sources:
+      - pattern-either:
+          - pattern: flask.request.$ATTR
+          - pattern: request.$ATTR
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.$M($URL, ...)
+              - pattern: urllib.request.urlopen($URL, ...)
+              - pattern: httpx.$M($URL, ...)
+          - focus-metavariable: $URL
+
+  - id: secagent.python.request-to-path
+    mode: taint
+    languages: [python]
+    severity: WARNING
+    message: A file path from the HTTP request is opened (path traversal). Resolve it and check it stays inside the allowed folder.
+    metadata: {cwe: ["CWE-22: Path Traversal"], owasp: ["A01:2025 - Broken Access Control"], confidence: MEDIUM}
+    pattern-sources:
+      - pattern-either:
+          - pattern: flask.request.$ATTR
+          - pattern: request.$ATTR
+    pattern-sanitizers:
+      - pattern: werkzeug.utils.secure_filename(...)
+      - pattern: secure_filename(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($P, ...)
+              - pattern: flask.send_file($P, ...)
+              - pattern: send_file($P, ...)
+          - focus-metavariable: $P
+
+  - id: secagent.js.request-to-response-html
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Request data is written into the HTTP response without escaping (reflected XSS). Escape it or use a template engine with auto-escaping.
+    metadata: {cwe: ["CWE-79: Cross-site Scripting"], owasp: ["A05:2025 - Injection"], confidence: MEDIUM}
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query
+          - pattern: $REQ.body
+          - pattern: $REQ.params
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $RES.send(...)
+          - pattern: $RES.write(...)
+
+  - id: secagent.js.request-to-exec
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Request data reaches a shell command (command injection). Use execFile/spawn with an argument array.
+    metadata: {cwe: ["CWE-78: OS Command Injection"], owasp: ["A05:2025 - Injection"], confidence: HIGH}
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query
+          - pattern: $REQ.body
+          - pattern: $REQ.params
+    pattern-sinks:
+      - pattern-either:
+          - pattern: exec(...)
+          - pattern: execSync(...)
+          - pattern: $CP.exec(...)
+          - pattern: $CP.execSync(...)
+
+  - id: secagent.js.request-to-sql
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Request data is built into a SQL string (SQL injection). Use placeholders.
+    metadata: {cwe: ["CWE-89: SQL Injection"], owasp: ["A05:2025 - Injection"], confidence: HIGH}
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query
+          - pattern: $REQ.body
+          - pattern: $REQ.params
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query($Q, ...)
+              - pattern: $DB.execute($Q, ...)
+              - pattern: $DB.raw($Q, ...)
+          - focus-metavariable: $Q
+
+  - id: secagent.go.request-to-sql
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: Request data is formatted into a SQL query (SQL injection). Use placeholders.
+    metadata: {cwe: ["CWE-89: SQL Injection"], owasp: ["A05:2025 - Injection"], confidence: HIGH}
+    pattern-sources:
+      - pattern-either:
+          - pattern: ($R *http.Request).URL.Query().Get(...)
+          - pattern: ($R *http.Request).FormValue(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: ($DB *sql.DB).Query($Q, ...)
+              - pattern: ($DB *sql.DB).Exec($Q, ...)
+              - pattern: ($DB *sql.DB).QueryRow($Q, ...)
+          - focus-metavariable: $Q

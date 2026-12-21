@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+secagent-report/
+.secagent/
+*.egg-info/
+dist/build/
