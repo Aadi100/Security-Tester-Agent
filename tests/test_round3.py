@@ -125,20 +125,15 @@ class NotifyTest(unittest.TestCase):
 
 
 class StoreTest(unittest.TestCase):
-    def test_old_database_is_upgraded_and_stuck_scans_closed(self):
+    def test_stuck_scans_closed(self):
         with tempfile.TemporaryDirectory() as d:
-            db = sqlite3.connect(Path(d, "secagent.db"))
-            db.execute("CREATE TABLE scans (id TEXT PRIMARY KEY, created TEXT, started TEXT, finished TEXT, status TEXT, target TEXT, "
-                       "target_type TEXT, kind TEXT, level TEXT, options TEXT, log TEXT DEFAULT '', score INTEGER, grade TEXT, "
-                       "counts TEXT, summary TEXT, error TEXT)")
-            db.execute("INSERT INTO scans (id, status, created) VALUES ('abc123abc123', 'running', '2026-01-01')")
-            db.commit()
-            db.close()
             st = Store(d)
-            self.assertEqual(st.mark_interrupted(), 1)
-            s = st.get_scan("abc123abc123")
-            self.assertEqual(s["status"], "failed")
-            self.assertIn("schedule_id", s)
+            try:
+                st.insert("scans", {"id": "abc123abc123", "status": "running", "created": "2026-01-01"})
+                self.assertEqual(st.mark_interrupted(), 1)
+                self.assertEqual(st.get_scan("abc123abc123")["status"], "failed")
+            finally:
+                st.drop()
 
 
 class FakeRunner:
@@ -171,6 +166,7 @@ class SchedulerTest(unittest.TestCase):
 
     def tearDown(self):
         self.patch.stop()
+        self.store.drop()
         self.tmp.cleanup()
 
     def tick(self, hour):
@@ -192,7 +188,7 @@ class SchedulerTest(unittest.TestCase):
         self.tick(13)
         self.assertEqual(len(self.sent), n)                    # only a new low: below the alert level, no message
         self.tick(19)
-        runs = self.store.q("SELECT id FROM scans WHERE schedule_id=?", (self.sid,))
+        runs = self.store.find("scans", {"schedule_id": self.sid})
         self.assertEqual(len(runs), 3)                         # keep_runs=3
 
     def test_skips_while_previous_run_is_going_and_alerts_on_failure(self):
@@ -200,7 +196,7 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(len(self.tick(1)), 1)
         self.assertEqual(self.tick(8), [])
         self.assertIn("still going", self.store.get_schedule(self.sid)["last_note"])
-        scan = self.store.q("SELECT id FROM scans WHERE schedule_id=?", (self.sid,), one=True)["id"]
+        scan = self.store.find_one("scans", {"schedule_id": self.sid})["id"]
         self.store.update_scan(scan, status="unauthorized", error="shop.example.test is not in your scope")
         self.s.after_scan(scan)
         self.assertIn("did not run", self.sent[-1][0])

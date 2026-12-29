@@ -183,7 +183,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
     # ------------------------------------------------------------ scope + ownership
     @app.get("/api/scope")
     def scope_list(_=Depends(user)):
-        rows = store.q("SELECT * FROM scope ORDER BY host")
+        rows = store.find("scope", sort=[("host", 1)])
         for r in rows:
             r["verified"] = scope_mod.is_verified(r["host"])
         return rows
@@ -200,13 +200,13 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             raise HTTPException(400, str(e))
         if not b.get("confirmed"):
             raise HTTPException(400, "confirm that you own this host or have written permission to test it")
-        store.q("INSERT OR REPLACE INTO scope (host, max_level, expires, note) VALUES (?,?,?,?)",
-                (host, b.get("max_level", "safe"), b.get("expires") or None, str(b.get("note", ""))[:300]))
+        store.upsert("scope", {"host": host}, {"max_level": b.get("max_level", "safe"), "expires": b.get("expires") or None,
+                                               "note": str(b.get("note", ""))[:300]}, auto_id=True)
         return {"ok": True}
 
     @app.delete("/api/scope/{sid}")
     def scope_del(sid: int, _=Depends(user)):
-        store.q("DELETE FROM scope WHERE id=?", (sid,))
+        store.delete("scope", {"id": sid})
         return {"ok": True}
 
     @app.get("/api/verify/{host}")
@@ -218,7 +218,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
     @app.post("/api/verify/{host}")
     def verify_check(host: str, _=Depends(user)):
         host = host.lower()
-        if not store.q("SELECT 1 FROM scope WHERE host=?", (host,), one=True):
+        if not store.exists("scope", {"host": host}):
             raise HTTPException(400, "add the host to your scope first")
         ok, how = scope_mod.check_ownership(host)
         if ok:
@@ -231,7 +231,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
 
     @app.get("/api/auth-profiles")
     def profiles(_=Depends(user)):
-        rows = store.q("SELECT * FROM auth_profiles ORDER BY name")
+        rows = store.find("auth_profiles", sort=[("name", 1)])
         for r in rows:
             r["config"] = json.loads(r["config"])
             env = r["config"].get("password_env") or r["config"].get("token_env")
@@ -252,12 +252,12 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         for k in ("password_env", "token_env"):
             if cfg.get(k) and not re.match(r"^[A-Z_][A-Z0-9_]{0,63}$", cfg[k]):
                 raise HTTPException(400, f"{k} must be an environment variable name like SECAGENT_PW_ALICE")
-        store.q("INSERT OR REPLACE INTO auth_profiles (name, config) VALUES (?, ?)", (name, json.dumps(cfg)))
+        store.upsert("auth_profiles", {"name": name}, {"config": json.dumps(cfg)}, auto_id=True)
         return {"ok": True}
 
     @app.delete("/api/auth-profiles/{pid}")
     def profile_del(pid: int, _=Depends(user)):
-        store.q("DELETE FROM auth_profiles WHERE id=?", (pid,))
+        store.delete("auth_profiles", {"id": pid})
         return {"ok": True}
 
     # ------------------------------------------------------------ scans
@@ -511,7 +511,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             except (OSError, UnicodeError):
                 pass  # can't resolve here (for example behind a proxy): the scan itself will say if the site is unreachable
         if internal and not any(scope_mod.ScopeEntry(host=r["host"], max_level=Level.SAFE).matches(host)
-                                       for r in store.q("SELECT host FROM scope")):
+                                       for r in store.find("scope", fields=["host"])):
             raise HTTPException(400, f"{host} is an internal address. Add it under Scope & ownership first if you mean to scan it.")
 
     @app.post("/api/quick-scan")
@@ -536,12 +536,12 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             raise HTTPException(400, "tick the box to confirm you own this site or have written permission to test it")
         from urllib.parse import urlparse
         host = (urlparse(s["target"]).hostname or "").lower()
-        rows = store.q("SELECT * FROM scope")
+        rows = store.find("scope")
         entry = next((r for r in rows if scope_mod.ScopeEntry(host=r["host"], max_level=Level.parse(r["max_level"])).matches(host)), None)
         added = False
         if entry is None:
-            store.q("INSERT INTO scope (host, max_level, expires, note) VALUES (?,?,?,?)",
-                    (host, "safe", None, f"added from a quick scan on {dt.date.today()}: you confirmed you own it or may test it"))
+            store.upsert("scope", {"host": host}, {"max_level": "safe", "expires": None,
+                         "note": f"added from a quick scan on {dt.date.today()}: you confirmed you own it or may test it"}, auto_id=True)
             added = True
         elif entry.get("expires") and dt.date.fromisoformat(entry["expires"]) < dt.date.today():
             raise HTTPException(400, f"your scope entry for {host} expired on {entry['expires']}; update it under Scope & ownership")
@@ -555,8 +555,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
     PR_ACTIONS = {"opened", "synchronize", "reopened", "ready_for_review"}
 
     def repo_cfg(full_name: str) -> dict | None:
-        r = store.q("SELECT * FROM github_repos WHERE lower(full_name)=lower(?) AND enabled=1", (full_name,), one=True)
-        return r
+        return store.find_one("github_repos", {"full_name": full_name, "enabled": 1}, ci=True)
 
     def queue_pr(cfg: dict, pull: dict, repo_full: str) -> str:
         head, base = pull.get("head") or {}, pull.get("base") or {}
@@ -566,8 +565,8 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
                 "author": str((pull.get("user") or {}).get("login", ""))[:60]}
         if not re.match(r"^[0-9a-f]{40}$", meta["head_sha"]) or not re.match(r"^[0-9a-f]{40}$", meta["base_sha"]):
             raise HTTPException(400, "the pull request is missing its commits")
-        for old in store.q("SELECT id FROM scans WHERE target_type='github-pr' AND target=? AND status='queued'",
-                           (f"{repo_full}#{meta['number']}",)):
+        for old in store.find("scans", {"target_type": "github-pr", "target": f"{repo_full}#{meta['number']}", "status": "queued"},
+                              fields=["id"]):
             store.update_scan(old["id"], status="failed", finished=sch_now(), error="Replaced by a newer push to the same PR.")
         opts = {"pr": meta, "token_env": cfg["token_env"], "min_severity": cfg["min_severity"], "fail_on": cfg["fail_on"],
                 "only": [x for x in (cfg.get("engines") or "").split(",") if x],
@@ -593,10 +592,8 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         if event != "pull_request":
             return JSONResponse({"ignored": f"event {event}"}, status_code=202)
         if delivery:
-            if store.q("SELECT 1 FROM deliveries WHERE id=?", (delivery,), one=True):
+            if not store.record_delivery(delivery):
                 return JSONResponse({"ignored": "already handled"}, status_code=202)
-            store.q("INSERT INTO deliveries VALUES (?, ?)", (delivery, sch_now()))
-            store.q("DELETE FROM deliveries WHERE id IN (SELECT id FROM deliveries ORDER BY received DESC LIMIT -1 OFFSET 5000)")
         payload = json.loads(body or b"{}")
         if payload.get("action") not in PR_ACTIONS:
             return JSONResponse({"ignored": f"action {payload.get('action')}"}, status_code=202)
@@ -608,7 +605,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
 
     @app.get("/api/github")
     def github_info(_=Depends(user)):
-        repos = store.q("SELECT * FROM github_repos ORDER BY full_name")
+        repos = store.find("github_repos", sort=[("full_name", 1)])
         for r in repos:
             r["token_set"] = bool(os.environ.get(r["token_env"] or ""))
         runs = [x for x in store.list_scans(300) if x["target_type"] == "github-pr"][:50]
@@ -636,15 +633,15 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         bad = [x for x in engines if x not in known]
         if bad:
             raise HTTPException(400, f"unknown engine(s): {', '.join(bad)}")
-        store.q("INSERT OR REPLACE INTO github_repos (full_name, token_env, min_severity, fail_on, comment, inline, status, enabled, "
-                "created, engines) VALUES (?,?,?,?,?,?,?,1,?,?)",
-                (full, env, ms, fo, int(bool(b.get("comment", True))), int(bool(b.get("inline", True))),
-                 int(bool(b.get("status", True))), sch_now(), ",".join(engines)))
+        store.upsert("github_repos", {"full_name": full},
+                     {"token_env": env, "min_severity": ms, "fail_on": fo, "comment": int(bool(b.get("comment", True))),
+                      "inline": int(bool(b.get("inline", True))), "status": int(bool(b.get("status", True))), "enabled": 1,
+                      "created": sch_now(), "engines": ",".join(engines)}, auto_id=True)
         return {"ok": True}
 
     @app.delete("/api/github/repos/{rid}")
     def github_repo_del(rid: int, _=Depends(user)):
-        store.q("DELETE FROM github_repos WHERE id=?", (rid,))
+        store.delete("github_repos", {"id": rid})
         return {"ok": True}
 
     @app.post("/api/github/scan")
@@ -679,7 +676,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         host = (urlparse(target).hostname or "").lower()
         rows = [scope_mod.ScopeEntry(host=r["host"], max_level=Level.parse(r["max_level"]), note=r.get("note") or "",
                                      expires=dt.date.fromisoformat(r["expires"]) if r.get("expires") else None)
-                for r in store.q("SELECT * FROM scope")]
+                for r in store.find("scope")]
         e = next((x for x in rows if x.matches(host)), None)
         if not e:
             raise HTTPException(400, f"{host} is not in your scope. Add it under Scope & ownership, or schedule a Passive scan.")

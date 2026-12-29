@@ -104,7 +104,7 @@ class Scheduler:
                 if not s["enabled"] or not s["next_run"] or dt.datetime.fromisoformat(s["next_run"]) > at:
                     continue
                 nxt = iso(next_run(s, at))
-                if self.store.q("SELECT 1 FROM scans WHERE schedule_id=? AND status IN ('queued','running')", (s["id"],), one=True):
+                if self.store.has_active_scan(s["id"]):
                     self.store.update_schedule(s["id"], next_run=nxt, last_note="skipped one run: the previous one was still going")
                     continue
                 started.append(self._launch(s))
@@ -115,7 +115,7 @@ class Scheduler:
         s = self.store.get_schedule(schedule_id)
         if not s:
             raise KeyError(schedule_id)
-        if self.store.q("SELECT 1 FROM scans WHERE schedule_id=? AND status IN ('queued','running')", (s["id"],), one=True):
+        if self.store.has_active_scan(s["id"]):
             raise RuntimeError("a run of this schedule is already going")
         return self._launch(s)
 
@@ -147,8 +147,7 @@ class Scheduler:
                     self._send(s, subj, body, {"scan_id": scan_id, "status": scan["status"]})
                 return
             cur = diffing.load_report(st.scan_dir(scan_id) / "report.json")
-            prev = st.q("SELECT id FROM scans WHERE schedule_id=? AND status='done' AND id<>? AND created<=? "
-                        "ORDER BY created DESC, rowid DESC LIMIT 1", (s["id"], scan_id, scan["created"]), one=True)
+            prev = st.previous_done_scan(s["id"], scan_id, scan["created"])
             old = []
             if prev and (st.dir / "scans" / prev["id"] / "report.json").exists():
                 old = diffing.load_report(st.dir / "scans" / prev["id"] / "report.json")["findings"]
@@ -194,8 +193,7 @@ class Scheduler:
 
     def _prune(self, s: dict) -> None:
         keep = max(2, int(s.get("keep_runs") or 30))
-        rows = self.store.q("SELECT id FROM scans WHERE schedule_id=? AND status NOT IN ('queued','running') "
-                            "ORDER BY created DESC, rowid DESC", (s["id"],))
+        rows = self.store.finished_scans_of(s["id"])
         for r in rows[keep:]:
             self.store.delete_scan(r["id"])
 

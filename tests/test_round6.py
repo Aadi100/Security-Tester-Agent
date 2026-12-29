@@ -302,7 +302,7 @@ class WebFixesTest(unittest.TestCase):
         self.wait(sid)
         with mock.patch.dict(os.environ, {"SECAGENT_GITHUB_API": fake.url, "SA_GH": "tok"}):
             from secagent.github import web_host
-            self.store.q("UPDATE scans SET target=? WHERE id=?", (f"https://{web_host()}/my-org/my-app.git", sid))
+            self.store.update_scan(sid, target=f"https://{web_host()}/my-org/my-app.git")
             self.c.post("/api/github/repos", json={"full_name": "my-org/my-app", "token_env": "SA_GH"}, headers=self.H)
             st = self.c.get(f"/api/scans/{sid}/fixes", headers=self.H).json()
             self.assertEqual((st["github_repo"], st["token_ready"]), ("my-org/my-app", True))

@@ -110,11 +110,11 @@ class Runner:
         try:
             scope_path = os.path.join(tmp, "scope.toml")
             with open(scope_path, "w") as fh:
-                fh.write(scope_toml(st.q("SELECT * FROM scope")))
+                fh.write(scope_toml(st.find("scope")))
             auth_path = None
             ids = [int(x) for x in o.get("auth_profiles", [])]
             if ids:
-                rows = st.q(f"SELECT * FROM auth_profiles WHERE id IN ({','.join('?' * len(ids))})", ids)
+                rows = st.find("auth_profiles", {"id": {"$in": ids}})
                 auth_path = os.path.join(tmp, "auth.toml")
                 with open(auth_path, "w") as fh:
                     fh.write(auth_toml(rows))

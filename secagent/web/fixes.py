@@ -57,8 +57,7 @@ class FixJobs:
         name = github_repo_of(url)
         if not name:
             return None
-        rows = self.store.q("SELECT * FROM github_repos WHERE lower(full_name)=lower(?)", [name])
-        return rows[0] if rows else None
+        return self.store.find_one("github_repos", {"full_name": name}, ci=True)
 
     def can_fix(self, scan: dict) -> str | None:
         """None if fixes can be made for this scan, else the reason they can't."""
