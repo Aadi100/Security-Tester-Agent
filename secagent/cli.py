@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def scan_args(sp):
-        sp.add_argument("target", help="URL, git URL, folder, file, .apk/.ipa, .exe/.app/.dmg, or docker://image")
+        sp.add_argument("target", help="URL, git URL, folder, file, .apk/.ipa, .exe/.app/.dmg, docker://image, aws:// gcp:// azure:// k8s://, host://local or ssh://user@server")
         sp.add_argument("--level", default="passive", choices=["passive", "safe", "active"],
                         help="passive (default): read-only; safe: non-destructive probes (scope file); active: DAST (scope + ownership proof)")
         sp.add_argument("--i-own-this", "--authorized", dest="confirmed", action="store_true",
@@ -83,6 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--windows-no-network", action="store_true", help="turn networking off inside Windows Sandbox")
         sp.add_argument("--windows-allow-host", action="store_true",
                         help="allow --windows-run host: the app runs on this computer under your account (trusted apps only)")
+        sp.add_argument("--ssh-key", help="server self-check over SSH: private key file to use (default: your SSH setup)")
+        sp.add_argument("--log-days", type=int, default=7, help="server self-check: how many days of SSH and web logs to check for attacks (default 7)")
         sp.add_argument("--cloud-region", help="cloud targets: region to check (default: the CLI's configured region)")
         sp.add_argument("--cloud-services", help="cloud targets: Prowler services to check, comma-separated (e.g. s3,iam,ec2); default all")
         sp.add_argument("--verify-secrets", action="store_true",
@@ -177,6 +179,18 @@ def build_parser() -> argparse.ArgumentParser:
     df.add_argument("--min-severity", default="high", choices=["critical", "high", "medium", "low", "info"],
                     help="lowest severity that goes into the webhook alert (default high)")
 
+    tk = sub.add_parser("tickets", help="turn a report's findings into GitHub issues or Jira tickets (one per finding, no duplicates)")
+    tk.add_argument("report", help="report.json from a scan")
+    tk.add_argument("--github", metavar="OWNER/REPO", help="create GitHub issues here (token in SECAGENT_GITHUB_TOKEN or --token-env)")
+    tk.add_argument("--jira", metavar="URL", help="Jira site, like https://yourteam.atlassian.net (with --project)")
+    tk.add_argument("--project", help="Jira project key, like SEC")
+    tk.add_argument("--issue-type", default="Bug", help="Jira issue type (default Bug)")
+    tk.add_argument("--token-env", help="environment variable with the token (default SECAGENT_GITHUB_TOKEN or SECAGENT_JIRA_TOKEN)")
+    tk.add_argument("--email-env", default="SECAGENT_JIRA_EMAIL", help="Jira Cloud: variable with the account email (empty for a Data Center token)")
+    tk.add_argument("--min-severity", default="high", choices=["critical", "high", "medium", "low", "info"])
+    tk.add_argument("--link", help="a link to put in each ticket, like the CI run")
+    tk.add_argument("--dry-run", action="store_true", help="list what would be created")
+
     v = sub.add_parser("verify", help="prove ownership of a domain")
     v.add_argument("action", choices=["init", "check"])
     v.add_argument("host")
@@ -199,7 +213,7 @@ def _opts(a, level: Level):
                                        "graphql_url": a.graphql, "ios_simulator": a.ios_simulator, "ios_wait": a.ios_wait,
                                        "ios_keep_app": a.ios_keep_app, "windows_run": a.windows_run, "windows_wait": a.windows_wait,
                                        "windows_install": a.windows_install, "windows_no_network": a.windows_no_network,
-                                       "windows_allow_host": a.windows_allow_host})
+                                       "windows_allow_host": a.windows_allow_host, "ssh_key": a.ssh_key, "log_days": a.log_days})
 
 
 def cmd_scan(a) -> int:
@@ -569,6 +583,43 @@ def cmd_diff(a) -> int:
     return EXIT_OK
 
 
+def cmd_tickets(a) -> int:
+    import json as _json
+    import os as _os
+    from . import tickets as tk
+    try:
+        data = _json.load(open(a.report))
+    except (OSError, ValueError) as e:
+        print(f"Can't read the report: {e}")
+        return EXIT_ERROR
+    chosen = tk.pick(data.get("findings", []), a.min_severity)
+    target = (data.get("target") or {}).get("raw")
+    print(f"{len(chosen)} finding(s) at {a.min_severity} or worse.")
+    if a.dry_run or not chosen:
+        for f in chosen:
+            print(f"  {tk.title(f)}  ({f.get('location')})")
+        return EXIT_OK
+    try:
+        if a.github:
+            dest = tk.GitHubIssues(a.github, _os.environ.get(a.token_env or "SECAGENT_GITHUB_TOKEN", ""))
+        elif a.jira:
+            dest = tk.JiraIssues(a.jira, (a.project or "").upper(), a.issue_type, _os.environ.get(a.email_env or "", "") or None,
+                                 _os.environ.get(a.token_env or "SECAGENT_JIRA_TOKEN", ""))
+        else:
+            print("Choose --github OWNER/REPO or --jira URL --project KEY.")
+            return EXIT_ERROR
+        made = 0
+        for f in chosen:
+            url, created = dest.create(f, a.link, target)
+            made += created
+            print(f"  {'created' if created else 'exists '} {url}  {f.get('title')}")
+    except tk.TicketError as e:
+        print(f"Stopped: {e}")
+        return EXIT_ERROR
+    print(f"{made} new, {len(chosen) - made} already had a ticket.")
+    return EXIT_OK
+
+
 def cmd_setup(a) -> int:
     from .installer import run_setup
     return run_setup(a.mode, _csv(a.only), a.dry_run)
@@ -579,7 +630,7 @@ def cmd_selftest(a) -> int:
     return run_selftest(_csv(a.only), use_docker=not a.no_docker, keep=a.keep)
 
 
-COMMANDS = {"pr", "scan", "plan", "engines", "scope", "verify", "auth", "setup", "selftest", "serve", "diff", "fix"}
+COMMANDS = {"pr", "scan", "plan", "engines", "scope", "verify", "auth", "setup", "selftest", "serve", "diff", "fix", "tickets"}
 
 
 def main(argv=None) -> int:
@@ -588,4 +639,4 @@ def main(argv=None) -> int:
         argv.insert(0, "scan")          # `secagent myshop.com` is the same as `secagent scan myshop.com`
     a = build_parser().parse_args(argv)
     return {"scan": cmd_scan, "plan": cmd_plan, "engines": cmd_engines, "scope": cmd_scope, "verify": cmd_verify,
-            "auth": cmd_auth, "setup": cmd_setup, "selftest": cmd_selftest, "serve": cmd_serve, "diff": cmd_diff, "pr": cmd_pr, "fix": cmd_fix}[a.cmd](a)
+            "auth": cmd_auth, "setup": cmd_setup, "selftest": cmd_selftest, "serve": cmd_serve, "diff": cmd_diff, "pr": cmd_pr, "fix": cmd_fix, "tickets": cmd_tickets}[a.cmd](a)

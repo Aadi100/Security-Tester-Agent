@@ -77,7 +77,7 @@ def apply_ignores(findings: list[Finding], root: str | None, ignore_file: str | 
 
 
 def sort_key(f: Finding):
-    return (-int(f.severity), -CONF_RANK.get(f.confidence, 2), f.verdict == "likely_false_positive", f.location)
+    return (-int(f.severity), f.verdict == "likely_false_positive", -(f.risk or 0), -CONF_RANK.get(f.confidence, 2), f.location)
 
 
 def code_context(f: Finding, root: str | None, radius: int = 6) -> str:

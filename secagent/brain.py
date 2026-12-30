@@ -270,7 +270,8 @@ def deterministic_summary(target: Target, findings: list[Finding], score: int, g
     crit = [f for f in real if f.severity >= Severity.HIGH]
     s = f"Scan of {target.describe()} found {len(real)} issue(s), {len(crit)} of them high or critical. Score {score}/100 (grade {grade})."
     if crit:
-        s += " Fix first: " + "; ".join(f"{f.title} ({f.location})" for f in crit[:3]) + "."
+        first = sorted(crit, key=lambda f: (-(f.risk or 0), -int(f.severity)))
+        s += " Fix first: " + "; ".join(f"{f.title} ({f.location})" for f in first[:3]) + "."
     return s
 
 

@@ -59,6 +59,14 @@ def detect(raw: str, forced_kind: str | None = None) -> Target:
         if not m:
             raise ValueError("cloud targets look like aws://, aws://PROFILE, gcp://PROJECT_ID, azure://SUBSCRIPTION_ID or k8s://CONTEXT")
         return Target(raw=raw, kind="cloud", platform=m.group(1).lower(), meta={"account": m.group(2)})
+    if re.match(r"^domain://", raw, re.I) or forced_kind == "domain":
+        from .engines.builtin_surface import parse_target as parse_domain
+        d = parse_domain(raw if raw.lower().startswith("domain://") else "domain://" + raw)
+        return Target(raw=f"domain://{d}", kind="domain", host=d)
+    if re.match(r"^(host|ssh)://", raw, re.I) or forced_kind == "host":
+        from .engines.builtin_host import parse_target
+        meta = parse_target(raw)
+        return Target(raw=raw, kind="host", platform="linux", host=(meta.get("ssh") or {}).get("host"), meta=meta)
     if raw.startswith("docker://") or forced_kind == "container":
         image = raw.removeprefix("docker://")
         return Target(raw=raw, kind="container", meta={"image": image})

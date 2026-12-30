@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>secagent — Complete Guide</title>
+<style>
+  :root{
+    --bg:#0b0f1a; --bg2:#0f1524; --panel:#131b2e; --panel2:#182238;
+    --ink:#e8edf7; --muted:#9aa7bd; --dim:#6b7892;
+    --line:#223150; --line2:#2d3f63;
+    --brand:#5b8cff; --brand2:#8f6bff; --accent:#38e0c8;
+    --crit:#ff5c7a; --high:#ff9f45; --med:#ffd23f; --low:#6fd3ff; --info:#8a98b5; --ok:#49d49d;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .deck{scroll-snap-type:y mandatory;height:100vh;overflow-y:scroll}
+  .slide{min-height:100vh;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;
+         padding:64px 7vw;position:relative;border-bottom:1px solid var(--line)}
+  .slide::before{content:attr(data-sec);position:absolute;top:28px;left:7vw;font-family:var(--mono);font-size:12px;
+         letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+  .num{position:absolute;top:28px;right:7vw;font-family:var(--mono);font-size:12px;color:var(--dim)}
+  h1{font-size:clamp(34px,6vw,76px);line-height:1.02;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:clamp(26px,3.6vw,44px);line-height:1.08;letter-spacing:-.015em;font-weight:750;margin-bottom:10px}
+  h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .lede{font-size:clamp(17px,2vw,22px);color:var(--muted);max-width:60ch;margin-top:18px}
+  .sub{color:var(--muted);font-size:16px;margin-top:6px;max-width:66ch}
+  .tag{display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);font-size:12.5px;color:var(--accent);
+       border:1px solid var(--line2);border-radius:999px;padding:6px 13px;margin-bottom:22px;background:#0e1626;width:max-content}
+  .grad{background:linear-gradient(100deg,var(--brand),var(--brand2) 55%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .grid{display:grid;gap:14px;margin-top:26px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:860px){.g2,.g3,.g4{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:18px 18px}
+  .card h3{margin-bottom:5px}
+  .card p{color:var(--muted);font-size:14.5px}
+  .card .tool{font-family:var(--mono);font-size:12.5px;color:var(--brand);margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:#0e1626;border:1px solid var(--line2);border-radius:7px;padding:3px 8px;color:var(--ink);font-size:12px}
+  .chip.b{color:#bcd0ff}
+  code,.cmd{font-family:var(--mono)}
+  .cmd{display:block;background:#07101f;border:1px solid var(--line2);border-left:3px solid var(--brand);border-radius:10px;
+       padding:14px 16px;color:#d6e4ff;font-size:14.5px;overflow-x:auto;margin-top:14px;white-space:pre}
+  .cmd .c{color:var(--dim)} .cmd .k{color:var(--accent)} .cmd .s{color:#ffc98a}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .pill{border:1px solid var(--line2);border-radius:10px;padding:10px 14px;background:var(--panel);min-width:120px}
+  .pill b{display:block;font-size:22px} .pill span{color:var(--muted);font-size:12.5px}
+  ul.clean{list-style:none;margin-top:18px;display:flex;flex-direction:column;gap:11px;max-width:70ch}
+  ul.clean li{padding-left:26px;position:relative;color:var(--muted);font-size:16px}
+  ul.clean li::before{content:"";position:absolute;left:0;top:9px;width:9px;height:9px;border-radius:3px;
+       background:linear-gradient(135deg,var(--brand),var(--accent))}
+  ul.clean li b{color:var(--ink)}
+  .sevbar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin-top:8px;border:1px solid var(--line2)}
+  .sevbar i{display:block}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+  .report{display:grid;grid-template-columns:200px 1fr;gap:22px;margin-top:22px;align-items:center}
+  @media(max-width:860px){.report{grid-template-columns:1fr}}
+  .grade{background:radial-gradient(circle at 50% 35%,#2a0f1a,#0b0f1a);border:1px solid var(--line2);border-radius:20px;
+         padding:22px;text-align:center}
+  .grade .G{font-size:90px;font-weight:800;line-height:1;color:var(--crit)}
+  .grade .sc{color:var(--muted);font-family:var(--mono);margin-top:6px}
+  .fitem{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+  .fitem:first-child{border-top:none}
+  .badge{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:3px 7px;border-radius:6px;flex:0 0 auto;margin-top:2px}
+  .b-crit{background:rgba(255,92,122,.16);color:var(--crit)} .b-high{background:rgba(255,159,69,.16);color:var(--high)}
+  .b-med{background:rgba(255,210,63,.15);color:var(--med)} .b-low{background:rgba(111,211,255,.14);color:var(--low)}
+  .b-info{background:rgba(138,152,181,.14);color:var(--info)}
+  .fitem .ft{font-size:14.5px} .fitem .fe{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:2px}
+  .owasp{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:22px}
+  @media(max-width:860px){.owasp{grid-template-columns:repeat(2,1fr)}}
+  .oc{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
+  .oc .id{font-family:var(--mono);font-size:12px;color:var(--brand)} .oc .nm{font-size:13px;margin-top:3px}
+  .oc .st{font-size:11px;font-family:var(--mono);margin-top:9px;padding:2px 7px;border-radius:5px;width:max-content}
+  .st.issues{background:rgba(255,92,122,.15);color:var(--high)} .st.ok{background:rgba(73,212,157,.14);color:var(--ok)}
+  .st.manual{background:rgba(111,211,255,.12);color:var(--low)} .st.nc{background:rgba(138,152,181,.12);color:var(--info)}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:24px}
+  @media(max-width:860px){.split{grid-template-columns:1fr}}
+  .no{border-left:3px solid var(--crit)} .yes{border-left:3px solid var(--ok)}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .box.no{background:linear-gradient(180deg,#1a0f16,#0f1017)} .box.yes{background:linear-gradient(180deg,#0e1a16,#0d1118)}
+  .box h3{margin-bottom:12px}
+  .box li{color:var(--muted);font-size:14.5px;margin:7px 0;list-style:none;padding-left:20px;position:relative}
+  .box.no li::before{content:"✕";position:absolute;left:0;color:var(--crit);font-weight:700}
+  .box.yes li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+  nav.dots{position:fixed;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;z-index:30}
+  nav.dots a{width:9px;height:9px;border-radius:50%;background:var(--line2);transition:.2s;display:block}
+  nav.dots a:hover{transform:scale(1.4)} nav.dots a.on{background:var(--brand);box-shadow:0 0 0 4px rgba(91,140,255,.15)}
+  .hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);font-family:var(--mono);font-size:12px;color:var(--dim);
+        background:#0b1322cc;border:1px solid var(--line);border-radius:999px;padding:8px 16px;z-index:30;backdrop-filter:blur(6px)}
+  .kbd{border:1px solid var(--line2);border-radius:5px;padding:1px 6px;color:var(--muted)}
+  .foot{color:var(--dim);font-size:13px;margin-top:30px;font-family:var(--mono)}
+  .big2{font-size:clamp(20px,2.4vw,27px);font-weight:700;margin-top:4px}
+  .intlist{columns:2;column-gap:34px;margin-top:18px}
+  @media(max-width:860px){.intlist{columns:1}}
+  .intlist div{break-inside:avoid;margin-bottom:14px}
+  .intlist .t{font-family:var(--mono);color:var(--brand);font-size:14px}
+  .intlist .d{color:var(--muted);font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide" data-sec="secagent">
+    <span class="num">01</span>
+    <span class="tag">● v0.24.0 · 47 engines · one graded report</span>
+    <h1><span class="grad">secagent</span><br>Your AI security<br>scanning agent.</h1>
+    <p class="lede">One command points dozens of professional security tools at a target you own, reads every result, ranks it by real-world risk, and hands you one clear, graded report with the fixes.</p>
+    <p class="foot">A complete walkthrough — what it is, what every part does, and how to use it all. Use <span class="kbd">→</span> / <span class="kbd">Space</span> to move through.</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-sec="the idea">
+    <span class="num">02</span>
+    <h2>The problem it solves</h2>
+    <p class="lede">A real security review means running twenty different tools, each with its own flags, output format and quirks — then somehow making sense of thousands of lines.</p>
+    <div class="grid g3">
+      <div class="card"><h3>1 · Point it</h3><p>Give it a website, a codebase, a domain, a server, a container, a cloud account or a mobile app.</p></div>
+      <div class="card"><h3>2 · It runs the tools</h3><p>secagent picks the right engines for that target, runs them safely (local binary or a pinned Docker image), and collects every finding.</p></div>
+      <div class="card"><h3>3 · One report</h3><p>Duplicates merged, ranked by exploitability, mapped to OWASP, graded A–F, with a plain-English fix for each issue.</p></div>
+    </div>
+    <p class="sub" style="margin-top:22px">You get the depth of a whole toolbox with the simplicity of a single command.</p>
+  </section>
+
+  <!-- 3 safety -->
+  <section class="slide" data-sec="safety first">
+    <span class="num">03</span>
+    <h2>Built for <span class="grad">authorized testing only</span></h2>
+    <p class="lede">Every powerful probe is gated. secagent will not touch a system you haven't declared as yours.</p>
+    <div class="grid g2">
+      <div class="card"><h3>A scope file</h3><p>Anything beyond read-only must be listed in <code>secagent-scope.toml</code> — the hosts you own or have written permission to test. Overly broad entries (like <code>*</code>) are rejected.</p></div>
+      <div class="card"><h3>An explicit confirmation</h3><p>Active testing needs <code>--i-own-this</code> and, for attack-level scans, proof of ownership (a DNS TXT record or a file on the host).</p></div>
+      <div class="card"><h3>Passive by default</h3><p>With no flags it only reads what any visitor can already see. Nothing is sent that could change or stress the target.</p></div>
+      <div class="card"><h3>No secrets kept</h3><p>Passwords, tokens and keys are never written to files, the database, tickets or memory — only the names of environment variables.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 install -->
+  <section class="slide" data-sec="install & run">
+    <span class="num">04</span>
+    <h2>Up and running in three lines</h2>
+    <p class="sub">Python 3.11+. Docker is optional — it unlocks the containerised engines; without it, secagent uses whatever local binaries you have.</p>
+    <span class="cmd"><span class="c"># 1 · install</span>
+pip install -e .
+
+<span class="c"># 2 · declare what you're allowed to test</span>
+secagent scope init        <span class="c"># creates secagent-scope.toml</span>
+
+<span class="c"># 3 · scan (read-only by default)</span>
+secagent scan https://your-app.example.com</span>
+    <p class="sub" style="margin-top:18px">Check what's available on your machine any time:</p>
+    <span class="cmd">secagent engines      <span class="c"># lists every engine and whether it's ready</span>
+secagent selftest     <span class="c"># checks your setup</span></span>
+  </section>
+
+  <!-- 5 levels -->
+  <section class="slide" data-sec="scan levels">
+    <span class="num">05</span>
+    <h2>Three levels of depth</h2>
+    <p class="lede">You stay in control of how intrusive the scan is. Each step up asks for more permission.</p>
+    <div class="grid g3">
+      <div class="card"><h3 style="color:var(--low)">passive</h3><p>The default. Reads only what's already public — headers, exposed files, certificates, source code. No scope file needed.</p><div class="tool"><span class="chip">no risk</span></div></div>
+      <div class="card"><h3 style="color:var(--med)">safe</h3><p>Non-destructive probes — crawling, checking for exposed paths, safe detection rules. Needs the target in your scope file.</p><div class="tool"><span class="chip">--i-own-this</span></div></div>
+      <div class="card"><h3 style="color:var(--high)">active</h3><p>Sends real test inputs (DAST) to find injection and XSS. Needs scope, proof of ownership, and an explicit flag.</p><div class="tool"><span class="chip">owned + confirmed</span></div></div>
+    </div>
+    <span class="cmd">secagent scan https://app.example.com <span class="k">--level</span> safe <span class="k">--i-own-this</span></span>
+  </section>
+
+  <!-- 6 targets -->
+  <section class="slide" data-sec="targets">
+    <span class="num">06</span>
+    <h2>Eight kinds of target, understood automatically</h2>
+    <p class="sub">secagent reads what you give it and chooses the right engines.</p>
+    <div class="grid g4">
+      <div class="card"><h3>🌐 Website / API</h3><p class="tool"><span class="chip b">https://…</span></p></div>
+      <div class="card"><h3>📦 Codebase</h3><p class="tool"><span class="chip b">./path or git URL</span></p></div>
+      <div class="card"><h3>🔎 Domain</h3><p class="tool"><span class="chip b">domain://example.com</span></p></div>
+      <div class="card"><h3>🖥️ Server / host</h3><p class="tool"><span class="chip b">host://local · ssh://…</span></p></div>
+      <div class="card"><h3>🐳 Container image</h3><p class="tool"><span class="chip b">docker://image:tag</span></p></div>
+      <div class="card"><h3>☁️ Cloud account</h3><p class="tool"><span class="chip b">aws:// gcp:// azure://</span></p></div>
+      <div class="card"><h3>☸️ Kubernetes</h3><p class="tool"><span class="chip b">k8s://context</span></p></div>
+      <div class="card"><h3>📱 Mobile app</h3><p class="tool"><span class="chip b">app.apk / .ipa</span></p></div>
+    </div>
+  </section>
+
+  <!-- 7 web engines -->
+  <section class="slide" data-sec="toolbox · web & api">
+    <span class="num">07</span>
+    <h2>Web &amp; API testing</h2>
+    <p class="sub">For a running site or API. 13 engines; here are the headline ones.</p>
+    <div class="grid g3">
+      <div class="card"><h3>Nikto</h3><p>The classic web-server scanner — exposed files, missing headers, outdated software.</p></div>
+      <div class="card"><h3>Wapiti</h3><p>Full web-app scanner — SQL injection, XSS, command injection, file inclusion (active level).</p></div>
+      <div class="card"><h3>OWASP ZAP</h3><p>Industry-standard crawler and active attack scanner, run safely and time-boxed.</p></div>
+      <div class="card"><h3>Nuclei</h3><p>Thousands of community templates for known CVEs and misconfigurations.</p></div>
+      <div class="card"><h3>testssl.sh</h3><p>TLS/SSL configuration — weak ciphers, expired or mismatched certificates.</p></div>
+      <div class="card"><h3>wafw00f · Nmap</h3><p>Detects the web firewall in front; maps open ports and services.</p></div>
+    </div>
+    <p class="foot">Plus built-in checks for the full OWASP Top 10, API testing and authentication.</p>
+  </section>
+
+  <!-- 8 code -->
+  <section class="slide" data-sec="toolbox · code & secrets">
+    <span class="num">08</span>
+    <h2>Code &amp; secrets</h2>
+    <p class="sub">Point it at a repository — all read-only, nothing leaves your machine.</p>
+    <div class="grid g3">
+      <div class="card"><h3>Semgrep</h3><p>Deep static analysis across dozens of languages.</p></div>
+      <div class="card"><h3>Bandit</h3><p>Python security linter — <code>shell=True</code>, weak crypto, unsafe YAML.</p></div>
+      <div class="card"><h3>gosec</h3><p>The Go security checker — command injection, unhandled errors.</p></div>
+      <div class="card"><h3>Gitleaks · TruffleHog</h3><p>Secrets across the whole git history.</p></div>
+      <div class="card"><h3>detect-secrets</h3><p>API keys, tokens and private keys committed in code.</p></div>
+      <div class="card"><h3>Built-in code audit</h3><p>Language-agnostic patterns and dangerous calls.</p></div>
+    </div>
+  </section>
+
+  <!-- 9 deps -->
+  <section class="slide" data-sec="toolbox · dependencies">
+    <span class="num">09</span>
+    <h2>Dependencies &amp; supply chain</h2>
+    <p class="sub">Which of your libraries have known vulnerabilities, and what's actually in your build.</p>
+    <div class="grid g3">
+      <div class="card"><h3>Trivy</h3><p>Vulnerabilities in code, images and filesystems — the Swiss-army scanner.</p></div>
+      <div class="card"><h3>Grype</h3><p>Fast CVE matching for packages and images.</p></div>
+      <div class="card"><h3>Syft</h3><p>Generates a full software bill of materials (SBOM).</p></div>
+      <div class="card"><h3>OSV-Scanner</h3><p>Google's open-source vulnerability database, lockfile-aware.</p></div>
+      <div class="card"><h3>pip-audit</h3><p>Known CVEs in your Python requirements and lockfiles.</p></div>
+      <div class="card"><h3>Built-in deps</h3><p>Flags outdated and unpinned dependencies.</p></div>
+    </div>
+  </section>
+
+  <!-- 10 recon -->
+  <section class="slide" data-sec="toolbox · recon">
+    <span class="num">10</span>
+    <h2>Attack-surface recon</h2>
+    <p class="sub">On a <code>domain://</code> target, map everything an attacker would see first.</p>
+    <div class="grid g3">
+      <div class="card"><h3>subfinder · amass</h3><p>Discover subdomains from dozens of passive sources.</p></div>
+      <div class="card"><h3>dnsx</h3><p>Resolve names in bulk; find live hosts and dangling records.</p></div>
+      <div class="card"><h3>httpx</h3><p>Probe each host — title, server, technology, status.</p></div>
+      <div class="card"><h3>naabu</h3><p>Fast, polite port discovery across the surface.</p></div>
+      <div class="card"><h3>Takeover checks</h3><p>Subdomains pointing at unclaimed services.</p></div>
+      <div class="card"><h3>Certificate watch</h3><p>Expiring or mis-issued certificates.</p></div>
+    </div>
+  </section>
+
+  <!-- 11 cloud -->
+  <section class="slide" data-sec="toolbox · cloud, iac & k8s">
+    <span class="num">11</span>
+    <h2>Cloud, infrastructure &amp; Kubernetes</h2>
+    <div class="grid g4">
+      <div class="card"><h3>Prowler</h3><p>Hundreds of AWS / Azure / GCP security checks (CIS, best practice).</p></div>
+      <div class="card"><h3>Checkov</h3><p>Terraform, CloudFormation and IaC misconfigurations before you deploy.</p></div>
+      <div class="card"><h3>Trivy K8s</h3><p>Vulnerabilities and misconfigs across a running cluster's workloads.</p></div>
+      <div class="card"><h3>kube-bench</h3><p>The CIS Kubernetes Benchmark for the control plane and nodes.</p></div>
+    </div>
+  </section>
+
+  <!-- 12 host & container -->
+  <section class="slide" data-sec="toolbox · host & containers">
+    <span class="num">12</span>
+    <h2>Server &amp; container hardening</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Lynis</h3><p>Audits a Linux server against hardening best practice — SSH, firewall, kernel, permissions, logging.</p></div>
+      <div class="card"><h3>Docker Bench</h3><p>The CIS Docker Benchmark — daemon, image and container settings.</p></div>
+      <div class="card"><h3>Built-in host check</h3><p>Open ports, outdated packages, risky services; reads auth and web logs for signs of attack.</p></div>
+    </div>
+  </section>
+
+  <!-- 13 malware/binary/mobile -->
+  <section class="slide" data-sec="toolbox · malware, binaries, mobile">
+    <span class="num">13</span>
+    <h2>Malware, binaries &amp; mobile</h2>
+    <div class="grid g4">
+      <div class="card"><h3>YARA</h3><p>Rule-matching for web shells, reverse shells, planted keys — ships with a starter set, bring your own rules.</p></div>
+      <div class="card"><h3>ClamAV</h3><p>Classic malware signatures across files.</p></div>
+      <div class="card"><h3>checksec</h3><p>Which exploit mitigations (RELRO, canary, NX, PIE) a binary was built with.</p></div>
+      <div class="card"><h3>MobSF · APKLeaks</h3><p>Android/iOS app analysis — secrets, endpoints, insecure settings.</p></div>
+    </div>
+  </section>
+
+  <!-- 14 the report -->
+  <section class="slide" data-sec="the report">
+    <span class="num">14</span>
+    <h2>One report, graded and ranked</h2>
+    <p class="sub">A real <code>safe</code> scan of a deliberately-vulnerable test app:</p>
+    <div class="report">
+      <div class="grade"><div class="G">F</div><div class="sc">score 0 / 100</div></div>
+      <div>
+        <div class="sevbar" id="sevbar"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--crit)"></i>1 critical</span>
+          <span><i class="dot" style="background:var(--high)"></i>8 high</span>
+          <span><i class="dot" style="background:var(--med)"></i>7 medium</span>
+          <span><i class="dot" style="background:var(--low)"></i>3 low</span>
+          <span><i class="dot" style="background:var(--info)"></i>8 info</span>
+        </div>
+        <div style="margin-top:14px" id="flist"></div>
+      </div>
+    </div>
+    <p class="foot">Every finding carries a severity, the engine that found it, where it is, and a plain-English fix.</p>
+  </section>
+
+  <!-- 15 owasp -->
+  <section class="slide" data-sec="owasp coverage">
+    <span class="num">15</span>
+    <h2>Mapped to the OWASP Top 10 : 2025</h2>
+    <p class="sub">The report shows what was checked, what has issues, and what still needs a human eye.</p>
+    <div class="owasp" id="owasp"></div>
+    <div class="legend" style="margin-top:16px">
+      <span><i class="dot" style="background:var(--high)"></i>issues found</span>
+      <span><i class="dot" style="background:var(--low)"></i>review by hand</span>
+      <span><i class="dot" style="background:var(--info)"></i>not checked at this level</span>
+    </div>
+  </section>
+
+  <!-- 16 beyond findings -->
+  <section class="slide" data-sec="beyond findings">
+    <span class="num">16</span>
+    <h2>It doesn't stop at a list</h2>
+    <div class="grid g3">
+      <div class="card"><h3>Risk ranking</h3><p>Each issue is scored with CISA KEV (is it being exploited in the wild?) and EPSS (how likely to be), so you fix what matters first.</p></div>
+      <div class="card"><h3>Attack chains</h3><p>Links findings into the path an attacker would actually take, not just isolated bugs.</p></div>
+      <div class="card"><h3>Fix pull requests</h3><p><code>secagent fix</code> can open a PR with the change for issues it knows how to repair.</p></div>
+      <div class="card"><h3>Tickets</h3><p><code>secagent tickets</code> files GitHub or Jira issues, de-duplicated so the same bug isn't raised twice.</p></div>
+      <div class="card"><h3>Compliance evidence</h3><p>Printable PCI DSS, ISO 27001 and CIS pages generated from the findings.</p></div>
+      <div class="card"><h3>Team &amp; web app</h3><p>A web dashboard (MongoDB-backed) with roles — admin, analyst, viewer — and an activity log.</p></div>
+    </div>
+  </section>
+
+  <!-- 17 the line -->
+  <section class="slide" data-sec="where the line is">
+    <span class="num">17</span>
+    <h2>What it finds — and what it will never do</h2>
+    <p class="lede">secagent is a <b>defender's</b> tool. It finds weaknesses and tells you how to close them. It is deliberately not built to break in.</p>
+    <div class="split">
+      <div class="box no"><h3>Won't do (by design)</h3>
+        <li>Crack or guess passwords against others</li>
+        <li>Exploit, drop payloads, or run command-and-control</li>
+        <li>Phishing or social-engineering kits</li>
+        <li>Flooding or denial-of-service</li>
+      </div>
+      <div class="box yes"><h3>Does the defensive equivalent</h3>
+        <li>Flags weak password &amp; lockout policy</li>
+        <li>Safely detects the vulnerability, and how to patch it</li>
+        <li>Checks SPF / DMARC / anti-spoofing</li>
+        <li>Reports missing rate-limits and hardening</li>
+      </div>
+    </div>
+  </section>
+
+  <!-- 18 recipes -->
+  <section class="slide" data-sec="recipes">
+    <span class="num">18</span>
+    <h2>Copy-paste recipes</h2>
+    <span class="cmd"><span class="c"># a website you own — safe scan with a graded HTML report</span>
+secagent scan https://app.example.com <span class="k">--level</span> safe <span class="k">--i-own-this</span> <span class="k">--format</span> html <span class="k">--out</span> ./report
+
+<span class="c"># a codebase — secrets, SAST and vulnerable dependencies</span>
+secagent scan ./my-repo
+
+<span class="c"># your whole external attack surface</span>
+secagent scan <span class="s">domain://example.com</span>
+
+<span class="c"># a container image before you ship it</span>
+secagent scan <span class="s">docker://myapp:latest</span>
+
+<span class="c"># open fix PRs / file tickets from the last scan</span>
+secagent fix ./my-repo
+secagent tickets <span class="k">--github</span> owner/repo</span>
+  </section>
+
+  <!-- 19 full inventory -->
+  <section class="slide" data-sec="everything inside">
+    <span class="num">19</span>
+    <h2>Everything inside — 47 engines</h2>
+    <div class="intlist">
+      <div><span class="t">Web / API</span><div class="d">Nikto · Wapiti · ZAP · Nuclei · testssl · wafw00f · Nmap · + OWASP, API, auth, web built-ins</div></div>
+      <div><span class="t">Code</span><div class="d">Semgrep · Bandit · gosec · built-in code audit</div></div>
+      <div><span class="t">Secrets</span><div class="d">Gitleaks · TruffleHog · detect-secrets</div></div>
+      <div><span class="t">Dependencies</span><div class="d">Trivy · Grype · Syft · OSV-Scanner · pip-audit · built-in deps</div></div>
+      <div><span class="t">Recon</span><div class="d">subfinder · amass · dnsx · httpx · naabu · attack-surface built-in</div></div>
+      <div><span class="t">Cloud / IaC / K8s</span><div class="d">Prowler · Checkov · Trivy-K8s · kube-bench · cloud built-in</div></div>
+      <div><span class="t">Host / container</span><div class="d">Lynis · Docker Bench · host &amp; log built-ins</div></div>
+      <div><span class="t">Malware / rules / binary</span><div class="d">YARA · ClamAV · checksec · malware &amp; binary built-ins</div></div>
+      <div><span class="t">Mobile</span><div class="d">MobSF · APKLeaks · Android &amp; iOS dynamic · mobile built-in</div></div>
+    </div>
+  </section>
+
+  <!-- 20 close -->
+  <section class="slide" data-sec="get started">
+    <span class="num">20</span>
+    <h1 style="font-size:clamp(30px,5vw,60px)">Scan something<br>you own <span class="grad">today.</span></h1>
+    <p class="lede">Start read-only on your own site or repo. Read the graded report. Fix the critical and high findings first — secagent already tells you how.</p>
+    <span class="cmd">secagent scope init
+secagent scan https://your-app.example.com <span class="k">--format</span> html <span class="k">--out</span> ./report</span>
+    <p class="foot">secagent v0.24.0 · for systems you own or are authorized to test · README.md &amp; SETUP.md have the full detail</p>
+  </section>
+
+</div>
+
+<nav class="dots" id="dots"></nav>
+<div class="hint">Use <span class="kbd">←</span> <span class="kbd">→</span> or <span class="kbd">Space</span> · press <span class="kbd">F</span> for fullscreen</div>
+
+<script>
+  // real findings from a live safe scan of the test app
+  var FIND=[
+    {s:"crit",t:".env file with configuration is public",e:"builtin-web"},
+    {s:"high",t:"Site is served over plain HTTP",e:"builtin-web"},
+    {s:"high",t:"Password field on a page served over HTTP",e:"builtin-web"},
+    {s:"high",t:"CORS reflects any Origin",e:"builtin-web"},
+    {s:"high",t:"Git repository is downloadable",e:"builtin-web"},
+    {s:"med",t:"Content-Security-Policy header is missing",e:"builtin-web"}
+  ];
+  var fl=document.getElementById('flist');
+  FIND.forEach(function(f){
+    var m={crit:'b-crit',high:'b-high',med:'b-med',low:'b-low',info:'b-info'}[f.s];
+    var lab={crit:'CRIT',high:'HIGH',med:'MED',low:'LOW',info:'INFO'}[f.s];
+    fl.insertAdjacentHTML('beforeend',
+      '<div class="fitem"><span class="badge '+m+'">'+lab+'</span><div><div class="ft">'+f.t+'</div><div class="fe">'+f.e+'</div></div></div>');
+  });
+  // severity bar proportions 1/8/7/3/8 = 27
+  var seg=[['var(--crit)',1],['var(--high)',8],['var(--med)',7],['var(--low)',3],['var(--info)',8]];
+  var sb=document.getElementById('sevbar');
+  seg.forEach(function(x){ sb.insertAdjacentHTML('beforeend','<i style="background:'+x[0]+';flex:'+x[1]+'"></i>'); });
+  // owasp
+  var OW=[["A01","Broken Access Control","issues"],["A02","Security Misconfiguration","issues"],
+    ["A03","Supply Chain","issues"],["A04","Cryptographic Failures","issues"],["A05","Injection","nc"],
+    ["A06","Insecure Design","manual"],["A07","Authentication","issues"],["A08","Integrity","issues"],
+    ["A09","Logging & Alerting","manual"],["A10","Exceptional Conditions","issues"]];
+  var ow=document.getElementById('owasp');
+  var stl={issues:["issues","issues"],manual:["manual","manual"],nc:["nc","not checked"],ok:["ok","clean"]};
+  OW.forEach(function(o){
+    var s=stl[o[2]];
+    ow.insertAdjacentHTML('beforeend','<div class="oc"><div class="id">'+o[0]+'</div><div class="nm">'+o[1]+'</div><div class="st '+s[0]+'">'+s[1]+'</div></div>');
+  });
+  // nav dots
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var dots=document.getElementById('dots'); var deck=document.getElementById('deck');
+  slides.forEach(function(s,i){ var a=document.createElement('a'); a.onclick=function(){s.scrollIntoView();}; dots.appendChild(a); });
+  var dnodes=[].slice.call(dots.children);
+  function cur(){ var y=deck.scrollTop, h=innerHeight; return Math.round(y/h); }
+  function mark(){ var c=cur(); dnodes.forEach(function(d,i){ d.className=i===c?'on':''; }); }
+  deck.addEventListener('scroll',mark); mark();
+  function go(n){ var c=cur()+n; c=Math.max(0,Math.min(slides.length-1,c)); slides[c].scrollIntoView(); }
+  addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(-1);}
+    else if(e.key==='Home'){slides[0].scrollIntoView();}
+    else if(e.key==='End'){slides[slides.length-1].scrollIntoView();}
+    else if(e.key==='f'||e.key==='F'){ if(!document.fullscreenElement)document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  });
+</script>
+</body>
+</html>

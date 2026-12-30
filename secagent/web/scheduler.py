@@ -156,18 +156,26 @@ class Scheduler:
             d["previous_scan"] = prev["id"] if prev else None
             st.update_scan(scan_id, diff=d)
             st.update_schedule(s["id"], last_new=len(d["new"]), last_fixed=len(d["fixed"]))
-            worth = diffing.at_least(d["new"], alert.get("min_severity", "high"))
+            # the first run of a watch only lists what exists today, so changes count from the second run on
+            worth = diffing.worth_alert(d["new"], alert.get("min_severity", "high"), alert.get("changes", True) and not d["baseline"])
             if worth:
                 n = len(worth)
                 sev = alert.get("min_severity", "high")
+                changes = [x for x in worth if x.get("rule_id") in diffing.CHANGE_RULES]
                 kinds = {x["severity"] for x in worth}
                 what = f"{next(iter(kinds))} " if len(kinds) == 1 else (f"{sev}-or-worse " if sev != "info" else "")
                 noun = "issue" if n == 1 else "issues"
-                if d["baseline"]:
+                if changes and len(changes) == n and not d["baseline"]:
+                    subs = sum(1 for x in changes if x["rule_id"] == "surface.subdomain")
+                    parts = ([f"{subs} new subdomain" + ("s" if subs != 1 else "")] if subs else []) + \
+                            ([f"{n - subs} newly open port" + ("s" if n - subs != 1 else "")] if n - subs else [])
+                    subj = f"secagent: {' and '.join(parts)} on {subject_target}"
+                elif d["baseline"]:
                     subj = f"secagent: first scan of {subject_target} found {n} {what}{noun}"
                 else:
                     subj = f"secagent: {n} new {what}{noun} on {subject_target}"
-                _, body = notify.compose(subj, d, public_link(scan_id), show=worth, min_severity=alert.get("min_severity", "high"),
+                _, body = notify.compose(subj, d, public_link(scan_id), show=worth,
+                                         min_severity=None if changes else alert.get("min_severity", "high"),
                                          extra=f"Score {cur.get('score', '?')}/100 (grade {cur.get('grade', '?')}).")
                 self._send(s, subj, body, {"scan_id": scan_id, "new": worth, "fixed": len(d["fixed"])})
         finally:
@@ -229,6 +237,7 @@ def validate(b: dict) -> dict:
 
 def validate_alert(b: dict) -> dict:
     a = {"min_severity": b.get("min_severity") or "high", "on_failure": bool(b.get("on_failure", True))}
+    a["changes"] = bool(b.get("changes", True))
     if a["min_severity"] not in diffing.SEV_ORDER:
         raise ValueError("alert level must be critical, high, medium, low or info")
     env = str(b.get("webhook_env") or "").strip()

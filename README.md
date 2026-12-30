@@ -62,11 +62,13 @@ report.html / .json / .sarif / .md ◄── score ◄── AI triage + fixes �
 | Web URL | TLS, HSTS/CSP/clickjacking headers, cookies, CORS, mixed content, outdated JS libraries, SPF/DMARC; at `safe`: exposed `.git`/`.env`/actuator files, CORS reflection | Nuclei (with secagent's own templates), OWASP ZAP (baseline at `safe`, full DAST at `active`), testssl.sh, Nmap (`active` only) |
 | Logged in (`--auth`) | Crawls as each test user: one user opening another's pages (IDOR), pages that open without login, session fixation, session still valid after logout, cookie flags, CSRF-less forms, cacheable private pages, weak JWTs | ZAP and Nuclei run with the session too |
 | API (`--api-spec`) | Spec review (HTTP servers, keys in URLs, unauthenticated writes, implicit flow); at `safe`: protected GET endpoints called without a token | ZAP API scan |
-| Codebase | 44 injection/crypto/deserialization rules (Python, JS/TS, Java/Kotlin, PHP, Go, Ruby, C#, C/C++), 16 secret types + entropy, Dockerfile/Compose/K8s/Terraform/GitHub Actions checks, lockfiles for 8 ecosystems against OSV.dev | Semgrep or Opengrep (with secagent's own data-flow rules), Gitleaks, TruffleHog, Trivy, Grype, OSV-Scanner, Checkov, Syft (SBOM with `--sbom`) |
-| Desktop | ASLR/DEP/CFG/RELRO/canaries/signing for PE, ELF, Mach-O; Electron settings; embedded secrets | Trivy, Grype |
+| Codebase | 44 injection/crypto/deserialization rules (Python, JS/TS, Java/Kotlin, PHP, Go, Ruby, C#, C/C++), 16 secret types + entropy, Dockerfile/Compose/K8s/Terraform/GitHub Actions checks, lockfiles for 8 ecosystems against OSV.dev; malware signatures (web shells, crypto miners, reverse shells, malicious install scripts, obfuscated JavaScript) | ClamAV, Semgrep or Opengrep (with secagent's own data-flow rules), Gitleaks, TruffleHog, Trivy, Grype, OSV-Scanner, Checkov, Syft (SBOM with `--sbom`) |
+| Desktop | ASLR/DEP/CFG/RELRO/canaries/signing for PE, ELF, Mach-O; Electron settings; embedded secrets; malware signatures | ClamAV, Trivy, Grype |
 | Cloud | AWS, Google Cloud and Azure account settings (public storage, open ports, MFA, keys, logging, encryption), read-only | Prowler |
 | Mobile | Android manifest, exported components, permissions, network security config, debug signing, WebView, Firebase, secrets; iOS ATS, debug entitlement, URL schemes, binary hardening, secrets; Android dynamic test on an emulator and iOS dynamic test in the Simulator (opt-in) | MobSF (static and dynamic), Grype, adb, Xcode simctl |
 | Container | | Trivy, Grype |
+| Server | Open ports, firewall, SSH settings, updates, accounts and file permissions; attacks in SSH and web logs; web shells, miners, cron back doors, `ld.so.preload` rootkits and programs in /tmp, read-only, locally or over SSH | |
+| Domain | Subdomains (certificate logs + common names), certificates, subdomain takeover, risky open ports, internal-sounding names; alerts on new ones when scheduled | subfinder, Amass (more subdomains), dnsx (bulk resolve), httpx (titles + technologies), naabu (wider port scan) |
 
 Findings are mapped to CWE, OWASP Top 10:2025 and OWASP Mobile Top 10.
 
@@ -75,7 +77,7 @@ A site that can't be reached is reported as "could not scan", never as a clean g
 
 ## Web app
 
-`pip install -e ".[web]"` then `secagent serve` opens a dashboard on http://127.0.0.1:8088. From it you start a scan
+With MongoDB running, `pip install -e ".[web]"` then `secagent serve` opens a dashboard on http://127.0.0.1:8088. From it you start a scan
 of a website, git repo, uploaded file (zip, APK, IPA, EXE, DMG...) or container image; manage scope, ownership
 proof and test logins; watch progress live; filter findings by severity; and download HTML, JSON, SARIF and
 Markdown reports. One admin password protects it. Logins store only the *name* of the environment variable that
@@ -197,6 +199,119 @@ A check the identity isn't allowed to run is listed as skipped, never guessed. U
 AWS `SecurityAudit` (or `ViewOnlyAccess`), Google "Security Reviewer" plus "Viewer", Azure "Reader".
 Tested for real against a LocalStack practice account: secagent found all nine planted problems and Prowler ran
 its S3, IAM and EC2 checks.
+
+## Watch a domain for changes
+
+```
+secagent scan domain://myshop.com --i-own-this
+```
+
+Maps everything reachable under your domain and checks each name:
+
+- subdomains from public certificate logs (crt.sh) plus about 40 common names,
+- expired, expiring (under 21 days) and untrusted HTTPS certificates,
+- subdomains someone could take over: DNS still pointing at a deleted GitHub Pages site, S3 bucket, Heroku, Azure,
+  Netlify, Shopify or similar, or at a name that no longer exists,
+- databases, Docker, Remote Desktop and other risky ports open to the internet (one plain connect per port, nothing sent),
+- test, admin and tool sites (dev, staging, jenkins...) that anyone can reach.
+
+Only names under the domain you give are touched. In the web app pick **Domain**, then **Rescan on a schedule**: every
+run is compared with the one before, and the alert tells you about each new subdomain and newly open port, and about
+certificates as they get close to expiring. The first run only lists what exists today.
+
+## Server self-check
+
+```
+secagent scan host://local --i-own-this                              # the server secagent runs on
+secagent scan ssh://deploy@vps.example.com --i-own-this             # another server, with your SSH key
+secagent scan ssh://root@203.0.113.9:2200 --i-own-this --ssh-key ~/.ssh/audit
+```
+
+Checks how well a Linux server itself is locked down, read-only (it lists ports, reads settings and asks the package
+manager what can be upgraded; it never installs, restarts or changes anything, and never uses sudo):
+
+- databases and admin services listening on every address: MongoDB, Redis, PostgreSQL, MySQL, Elasticsearch, the
+  Docker API, etcd and more, including Docker-published ports that go around ufw,
+- SSH: root login with a password, password logins, empty passwords, too many tries, X11 forwarding,
+- no firewall, and no brute-force protection (Fail2ban, CrowdSec or sshguard) while SSH takes passwords,
+- waiting security updates, a reboot needed to finish them, automatic updates off,
+- extra accounts with root rights, readable password hashes, accounts with no password, sudo without a password,
+- readable SSH host keys, system files any user can change, unexpected setuid programs and .env files any user can read.
+
+It also reads the last 7 days (`--log-days`) of SSH logs and nginx/Apache access logs, rotated ones included, and
+reports attacks: SSH password guessing, a login that succeeded from an address that had just been guessing (a possible
+break-in), sqlmap, Nikto and other attack tools, SQL injection, XSS, path traversal, command injection and Log4Shell
+attempts (raised to high when the server answered with an error), secret files like `.env` that were actually
+downloaded, password guessing on login pages and 404 floods, each with the top addresses to block.
+
+Run it as root for the full check; as a normal user, what couldn't be read is listed in the notes instead of guessed.
+In the web app, pick **Server**. Tested against a practice Ubuntu server over SSH with 12 planted problems: all 12
+were found.
+
+## Compliance evidence and tickets
+
+Every scan maps its findings to **PCI DSS v4.0**, **ISO/IEC 27001:2022 Annex A** and **CIS Controls v8**. For each
+requirement or control it says: issues found (with the findings), checked and nothing found, not checked by this kind
+of scan (and which scan would check it), or something a person has to show the auditor (a policy, a process). The web
+app has a **Compliance** tab, and each scan also writes a printable evidence page per framework
+(`compliance-pci.html`, `compliance-iso27001.html`, `compliance-cis.html`). It's evidence for an audit and a list of
+what to fix first, not a certification.
+
+Findings can become **GitHub issues** or **Jira tickets**: from the web app (one finding, or every finding above a
+severity), or from CI:
+
+```
+secagent tickets report.json --github acme/shop --min-severity high          # token in SECAGENT_GITHUB_TOKEN
+secagent tickets report.json --jira https://acme.atlassian.net --project SEC  # SECAGENT_JIRA_EMAIL + SECAGENT_JIRA_TOKEN
+```
+
+Each finding gets one ticket, labelled with its fingerprint, so running it again (or after every scheduled scan) links
+the existing ticket instead of making a duplicate. Secrets are never copied into tickets, and tokens stay in
+environment variables; the web app stores only their names.
+
+## Team members and the activity log
+
+The web app's owner signs in with the owner password alone. Under **Team**, an admin adds people with their own
+user name and one of three roles:
+
+- **Admin:** everything, including the team, the scope, test logins and GitHub,
+- **Analyst:** runs scans and schedules, but only inside the scope an admin set,
+- **Viewer:** sees results and reports and changes nothing (for a manager or a client's auditor).
+
+Each new member gets a one-time password and picks their own at first sign-in. Changing someone's role, turning their
+account off or resetting their password signs them out at once. The **Activity log** lists every sign-in (and failed
+attempt), scan, schedule, scope and team change, and every refused attempt, with who, when and from which address.
+
+## Risk ranking and attack paths
+
+Severity says how bad an issue is in general; secagent also works out how urgent it is for you (0 to 100):
+
+- vulnerabilities on CISA's Known Exploited Vulnerabilities list jump to the top (marked when ransomware gangs use them),
+- the EPSS score from FIRST.org (the chance it gets exploited in the next 30 days) moves a CVE up or down,
+- issues reachable from the internet rank higher, ones in tests, examples or docs lower, low confidence lower,
+- signs of an attack that already happened (malware, a break-in in the logs) rank highest.
+
+**Attack paths** link findings that together let an attacker go further than any one of them: a database open to
+the internet on a server with no firewall, bots guessing SSH passwords with nothing blocking them, script injection
+plus a session cookie scripts can read, CORS that trusts any site while pages hold private data, a test subdomain
+with an open database, several signs of a break-in on one server, and more. Each path shows its steps and the one fix
+that breaks it. They appear at the top of the web app's results and in the HTML and Markdown reports, and the summary's
+"Fix first" follows the risk order. The KEV and EPSS lists are downloaded at most once a day (`--offline` skips them).
+
+## Malware
+
+Every code, desktop app, mobile app and upload scan also looks for malware, and so does the server self-check:
+
+- web shells (PHP, JSP, ASP.NET) that run what a request sends, and well-known ones like WSO, c99 and b374k,
+- code that decodes and runs a hidden blob, packed JavaScript like card skimmers use,
+- crypto miners (pool addresses, miner settings) and reverse shells,
+- npm packages whose install script downloads and runs code, and scripts that pipe a download into a shell,
+- on servers: shells in the web folders, programs in /tmp, a miner running, cron jobs that fetch code, and
+  `/etc/ld.so.preload` rootkits,
+- ClamAV, when installed or through its Docker image (`docker pull clamav/clamav:stable`), adds its full virus
+  database, including inside zip, APK and JAR files.
+
+Nothing is ever run, deleted or quarantined; each finding says what to do.
 
 ## Windows apps while they run
 

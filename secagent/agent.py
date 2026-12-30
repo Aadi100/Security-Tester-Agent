@@ -82,9 +82,21 @@ def run_scan(raw_target: str, opts: ScanOptions, log=print, engines=None, brain:
                 "cloud checks read your account's settings with the credentials on this machine; confirm it's your account "
                 "(or you're authorized to audit it) with --i-own-this")
         notes.append("Cloud checks only read settings (list and describe calls); nothing in the account was changed.")
+    elif target.kind == "host":
+        if not opts.confirmed:
+            raise scope_mod.AuthorizationError(
+                "the server self-check reads a server's settings (this machine, or another one over SSH); confirm it's your "
+                "server (or you're authorized to audit it) with --i-own-this")
+    elif target.kind == "domain":
+        if not opts.confirmed:
+            raise scope_mod.AuthorizationError(
+                "the attack surface check looks up every name under a domain and knocks once on a few ports of each; "
+                "confirm the domain is yours (or you're authorized to test it) with --i-own-this")
+        notes.append("Attack surface: only names under the domain you gave were touched; ports got a plain connect, nothing was sent.")
     elif level > Level.PASSIVE:
         notes.append("Levels only change web scans; local files are always analyzed statically.")
 
+    attack_paths: list[dict] = []
     secrets_to_hide: set[str] = set()
     opt = dict(opts.engine_options)
     opt.update({"verify_secrets": opts.verify_secrets, "profile": opts.profile})
@@ -196,6 +208,9 @@ def run_scan(raw_target: str, opts: ScanOptions, log=print, engines=None, brain:
         if opts.baseline:
             new_only, fixed = compare_baseline(merged, opts.baseline)
             notes.append(f"Compared with baseline: {len(new_only)} new, {fixed} fixed since then.")
+        from . import risk as risk_mod
+        attack_paths, risk_notes = risk_mod.rank(merged, target.kind, opts.offline)
+        notes.extend(risk_notes)
         merged.sort(key=sort_key)
         if brain.ai:
             log(f"AI triage of {min(len(merged), 60)} finding(s) ...")
@@ -214,7 +229,7 @@ def run_scan(raw_target: str, opts: ScanOptions, log=print, engines=None, brain:
     result = ScanResult(target=target, level=level, findings=merged, runs=runs, plan=plan.to_list(),
                         started=started.isoformat(timespec="seconds"),
                         finished=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                        ai_used=brain.ai, notes=notes)
+                        ai_used=brain.ai, notes=notes, chains=attack_paths)
     if result.incomplete:
         result.notes.insert(0, f"Could not scan: {result.incomplete}")
     result.summary = brain.summary(target, merged, result.score(), result.grade())

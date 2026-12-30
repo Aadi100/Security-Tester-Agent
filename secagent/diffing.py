@@ -41,6 +41,19 @@ def diff_findings(old: list[dict], new: list[dict]) -> dict:
             "new_counts": count(added), "fixed_counts": count(fixed)}
 
 
+# new subdomains and newly open ports are worth an alert whatever their severity: that's what "watch for changes" means
+CHANGE_RULES = {"surface.subdomain", "surface.open-port"}
+
+
+def worth_alert(items: list[dict], min_sev: str, changes: bool = True) -> list[dict]:
+    """New findings at min_sev or worse, plus new subdomains and open ports when changes is on."""
+    picked = at_least(items, min_sev)
+    if changes:
+        seen = {x["fingerprint"] for x in picked}
+        picked += [x for x in items if x.get("rule_id") in CHANGE_RULES and x["fingerprint"] not in seen]
+    return picked
+
+
 def at_least(items: list[dict], min_sev: str) -> list[dict]:
     floor = SEV_ORDER.get(min_sev, 3)
     return [x for x in items if SEV_ORDER.get(x["severity"], 0) >= floor]

@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import uuid
 from pathlib import Path
@@ -35,6 +36,10 @@ SCHEDULE_DEFAULTS = {"name": None, "target_type": None, "target": None, "level":
                      "last_alert": None, "last_note": None}
 SCHEDULE_JSON = ("options", "alert")
 SESSION_HOURS = 12
+ROLES = ("admin", "analyst", "viewer")
+OWNER = {"id": 0, "username": "owner", "name": "Owner", "role": "admin", "disabled": False, "must_change": False}
+USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._@+-]{1,59}$")
+ACTIVITY_KEEP = 20000
 LOG_KEEP = 60000
 
 
@@ -64,6 +69,46 @@ class Store:
             for k in keys:
                 self.db[coll].create_index(k, unique=True)
         self.db.scans.create_index([("schedule_id", ASCENDING), ("created", DESCENDING)])
+        self.db.users.create_index("id", unique=True)
+        self.db.users.create_index("username", unique=True)
+        self.db.activity.create_index([("time", DESCENDING)])
+        self.imported = self.import_sqlite()
+
+    def import_sqlite(self) -> int:
+        """Carry the data of an older secagent (secagent.db, SQLite) into MongoDB once, then rename the file.
+
+        Runs only when the MongoDB database is still empty, so nothing already there is overwritten. Returns the number
+        of rows copied."""
+        import sqlite3
+        old = self.dir / "secagent.db"
+        if not old.is_file() or self.exists("config", {}) or self.exists("scans", {}):
+            return 0
+        con = sqlite3.connect(f"file:{old}?mode=ro", uri=True)
+        con.row_factory = sqlite3.Row
+        have = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        n = 0
+        top: dict[str, int] = {}
+        for table in INDEXES:
+            if table not in have:
+                continue
+            for row in con.execute(f"SELECT * FROM {table}"):         # table names come from INDEXES, not from input
+                doc = dict(row)
+                if table == "scans":
+                    doc = {**{k: None for k in SCAN_FIELDS}, "log": "", **doc}
+                if table == "schedules":
+                    doc = {**SCHEDULE_DEFAULTS, **doc}
+                if isinstance(doc.get("id"), int):
+                    top[table] = max(top.get(table, 0), doc["id"])
+                try:
+                    self.db[table].insert_one(doc)
+                    n += 1
+                except DuplicateKeyError:
+                    pass
+        con.close()
+        for table, hi in top.items():                                    # new ids continue after the old ones
+            self.db.counters.update_one({"_id": table}, {"$max": {"seq": hi}}, upsert=True)
+        old.rename(old.with_name("secagent.db.imported"))
+        return n
 
     # ---------- small generic helpers ----------
     def find(self, coll: str, filt: dict | None = None, sort: list | None = None, limit: int = 0, ci: bool = False,
@@ -121,7 +166,7 @@ class Store:
             raise ValueError("use at least 12 characters")
         salt = secrets.token_bytes(16)
         self.upsert("config", {"key": "pw"}, {"value": salt.hex() + ":" + self._hash(password, salt)})
-        self.delete("sessions", {})
+        self.delete("sessions", {"$or": [{"user_id": 0}, {"user_id": None}, {"user_id": {"$exists": False}}]})
 
     def check_password(self, password: str) -> bool:
         row = self.find_one("config", {"key": "pw"})
@@ -130,18 +175,125 @@ class Store:
         salt, digest = row["value"].split(":")
         return hmac.compare_digest(digest, self._hash(password, bytes.fromhex(salt)))
 
+    # ---------- team members ----------
+    # The owner signs in with the admin password alone (user id 0). Everyone else has a user name, a role and their own
+    # password: admin (everything), analyst (scans and schedules, inside the scope an admin set) or viewer (read only).
+    def list_users(self) -> list[dict]:
+        rows = self.find("users", sort=[("id", ASCENDING)])
+        for r in rows:
+            r.pop("pw", None)
+        return rows
+
+    def get_user(self, uid: int) -> dict | None:
+        if uid == 0:
+            return dict(OWNER)
+        row = self.find_one("users", {"id": uid})
+        if row:
+            row.pop("pw", None)
+        return row
+
+    def create_user(self, username: str, name: str, role: str) -> tuple[int, str]:
+        """New member with a one-time password they must change at first sign-in. Returns (id, that password)."""
+        username = username.strip().lower()
+        if not USERNAME_RE.match(username) or username == OWNER["username"]:
+            raise ValueError("user names are 2 to 60 letters, digits, dots, dashes, underscores or an email address")
+        if role not in ROLES:
+            raise ValueError("role must be admin, analyst or viewer")
+        if self.exists("users", {"username": username}):
+            raise ValueError("that user name is taken")
+        temp = secrets.token_urlsafe(12)
+        salt = secrets.token_bytes(16)
+        uid = self.insert("users", {"username": username, "name": name.strip()[:80] or username, "role": role, "disabled": False,
+                                    "must_change": True, "created": now(), "last_login": None,
+                                    "pw": salt.hex() + ":" + self._hash(temp, salt)}, auto_id=True)
+        return uid, temp
+
+    def update_user(self, uid: int, fields: dict) -> None:
+        allowed = {k: v for k, v in fields.items() if k in ("name", "role", "disabled")}
+        if "role" in allowed and allowed["role"] not in ROLES:
+            raise ValueError("role must be admin, analyst or viewer")
+        self.update("users", {"id": uid}, allowed)
+        if "role" in allowed or allowed.get("disabled"):
+            self.delete("sessions", {"user_id": uid})          # new rights apply from the next sign-in
+
+    def reset_user(self, uid: int) -> str:
+        temp = secrets.token_urlsafe(12)
+        salt = secrets.token_bytes(16)
+        self.update("users", {"id": uid}, {"pw": salt.hex() + ":" + self._hash(temp, salt), "must_change": True})
+        self.delete("sessions", {"user_id": uid})
+        return temp
+
+    def delete_user(self, uid: int) -> None:
+        self.delete("users", {"id": uid})
+        self.delete("sessions", {"user_id": uid})
+
+    def check_user(self, username: str, password: str) -> dict | None:
+        row = self.find_one("users", {"username": username.strip().lower()})
+        if not row or row.get("disabled"):
+            self._hash(password, b"0" * 16)                   # same work either way, so timing doesn't reveal names
+            return None
+        salt, digest = row["pw"].split(":")
+        if not hmac.compare_digest(digest, self._hash(password, bytes.fromhex(salt))):
+            return None
+        self.update("users", {"id": row["id"]}, {"last_login": now()})
+        row.pop("pw", None)
+        return row
+
+    def set_user_password(self, uid: int, current: str, new: str) -> None:
+        if len(new) < 12:
+            raise ValueError("use at least 12 characters")
+        row = self.find_one("users", {"id": uid})
+        salt, digest = row["pw"].split(":")
+        if not hmac.compare_digest(digest, self._hash(current, bytes.fromhex(salt))):
+            raise PermissionError("current password is wrong")
+        salt = secrets.token_bytes(16)
+        self.update("users", {"id": uid}, {"pw": salt.hex() + ":" + self._hash(new, salt), "must_change": False})
+        self.delete("sessions", {"user_id": uid})
+
+    # ---------- activity log ----------
+    def log_activity(self, actor: dict | None, action: str, ip: str = "", status: int = 200, target: str = "") -> None:
+        self.insert("activity", {"time": now(), "user_id": (actor or {}).get("id"), "user": (actor or {}).get("username") or "unknown",
+                                 "role": (actor or {}).get("role"), "action": action[:300], "target": target[:300], "ip": ip[:64],
+                                 "status": status})
+        n = self.db.activity.estimated_document_count()
+        if n > ACTIVITY_KEEP + 500:
+            cut = self.db.activity.find({}, {"time": 1}).sort("time", DESCENDING).skip(ACTIVITY_KEEP).limit(1)
+            for row in cut:
+                self.db.activity.delete_many({"time": {"$lte": row["time"]}})
+
+    def activity(self, limit: int = 200, user: str | None = None, q: str | None = None, before: str | None = None) -> list[dict]:
+        filt: dict = {}
+        if user:
+            filt["user"] = user
+        if before:
+            filt["time"] = {"$lt": before}
+        if q:
+            rx = {"$regex": re.escape(q[:80]), "$options": "i"}
+            filt["$or"] = [{"action": rx}, {"target": rx}, {"user": rx}, {"ip": rx}]
+        return self.find("activity", filt, sort=[("time", DESCENDING)], limit=max(1, min(limit, 1000)))
+
     # ---------- sessions ----------
-    def new_session(self) -> str:
+    def new_session(self, user: dict | None = None) -> str:
+        user = user or OWNER
         tok = secrets.token_urlsafe(32)
         exp = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=SESSION_HOURS)).isoformat()
-        self.insert("sessions", {"token_hash": hashlib.sha256(tok.encode()).hexdigest(), "expires": exp})
+        self.insert("sessions", {"token_hash": hashlib.sha256(tok.encode()).hexdigest(), "expires": exp, "user_id": user["id"]})
         return tok
 
-    def session_ok(self, tok: str | None) -> bool:
+    def session_user(self, tok: str | None) -> dict | None:
+        """The signed-in member for a session cookie (with their current role), or None."""
         if not tok:
-            return False
+            return None
         row = self.find_one("sessions", {"token_hash": hashlib.sha256(tok.encode()).hexdigest()})
-        return bool(row) and dt.datetime.fromisoformat(row["expires"]) > dt.datetime.now(dt.timezone.utc)
+        if not row or dt.datetime.fromisoformat(row["expires"]) <= dt.datetime.now(dt.timezone.utc):
+            return None
+        u = self.get_user(int(row.get("user_id") or 0))
+        if not u or u.get("disabled"):
+            return None
+        return u
+
+    def session_ok(self, tok: str | None) -> bool:
+        return self.session_user(tok) is not None
 
     def end_session(self, tok: str | None) -> None:
         if tok:

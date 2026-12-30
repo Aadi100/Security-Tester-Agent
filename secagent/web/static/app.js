@@ -70,6 +70,7 @@
     logout: "<path d='M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4'/>",
     send: "<path d='m4 12 16-8-6 16-2.5-6.5z'/>",
     layers: "<path d='m12 3 9 5-9 5-9-5z'/><path d='m3 13 9 5 9-5'/>",
+    users: "<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5'/><path d='M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.8.8 2.8 2.5 3 5.2'/>",
     target: "<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='5'/><circle cx='12' cy='12' r='1'/>",
   };
   function icon(name, cls = "") {
@@ -152,10 +153,15 @@
   const gradeBadge = (g, lg) => h(`span.grade${g ? "." + g : ""}${lg ? ".lg" : ""}`, { title: g ? `Grade ${g}` : "" }, g || "–");
   const KIND = { url: ["Website", "globe"], codebase: ["Code", "code"], mobile: ["Mobile app", "phone"], desktop: ["Desktop app", "monitor"],
                  container: ["Container", "box"], "github-pr": ["Pull request", "pr"], git: ["Git repository", "git"], upload: ["Upload", "upload"],
-                 image: ["Container", "box"], path: ["Server folder", "folder"], cloud: ["Cloud account", "layers"] };
+                 image: ["Container", "box"], path: ["Server folder", "folder"], cloud: ["Cloud account", "layers"], host: ["Server", "cpu"], domain: ["Domain", "target"] };
   const kindOf = s => KIND[s.target_type === "github-pr" ? "github-pr" : (s.kind || s.target_type)] || [s.kind || s.target_type, "target"];
   const LEVEL = { passive: "Passive", safe: "Safe", active: "Active" };
   function targetName(t) {
+    if (/^host:\/\/(local)?\/?$/.test(t || "")) return "This server";
+    const dm = /^domain:\/\/(.+)$/.exec(t || "");
+    if (dm) return `${dm[1]} and its subdomains`;
+    const sm = /^ssh:\/\/(.+)$/.exec(t || "");
+    if (sm) return `Server ${sm[1]}`;
     const m = /^(aws|gcp|azure|k8s):\/\/(.*)$/.exec(t || "");
     if (!m) return t;
     if (m[1] === "aws") return m[2] ? `AWS account (profile ${m[2]})` : "AWS account";
@@ -203,11 +209,15 @@
   // ------------------------------------------------------------------ shell, login, routing
   const NAV = [
     [null, [["", "Overview", "home"], ["new", "New scan", "plus"], ["schedules", "Schedules", "clock"], ["github", "Pull requests", "pr"]]],
-    ["Setup", [["scope", "Scope & ownership", "shield"], ["logins", "Test logins", "key"], ["engines", "Engines", "cpu"], ["settings", "Settings", "sliders"]]],
+    ["Setup", [["scope", "Scope & ownership", "shield"], ["logins", "Test logins", "key"], ["engines", "Engines", "cpu"],
+      ["team", "Team", "users", "admin"], ["activity", "Activity log", "log", "admin"], ["settings", "Settings", "sliders"]]],
   ];
+  let ME = { role: "admin", username: "owner", name: "Owner" };
+  const can = what => ({ admin: true, analyst: what !== "admin", viewer: what === "read" })[ME.role] ?? false;
   function buildNav() {
     $("#nav").replaceChildren(...NAV.flatMap(([label, items]) => [label ? h("div.nav-label", label) : null,
-      ...items.map(([r, text, ic]) => h("a", { href: `#/${r}`, "data-r": r }, icon(ic), text))]).filter(Boolean));
+      ...items.filter(([r, , , need]) => (need ? can(need) : true) && !(r === "new" && !can("scan")))
+        .map(([r, text, ic]) => h("a", { href: `#/${r}`, "data-r": r }, icon(ic), text))]).filter(Boolean));
   }
   const ALIASES = { scan: "", schedule: "schedules" };
   function markNav(name) {
@@ -228,10 +238,10 @@
   $("#login-form").addEventListener("submit", async e => {
     e.preventDefault();
     const err = $("#login-err"); err.textContent = "";
-    if (!$("#login-pw").value) { err.textContent = "Enter the admin password."; return; }
+    if (!$("#login-pw").value) { err.textContent = "Enter your password."; return; }
     await busy($("#login-go"), async () => {
       try {
-        await api("/api/login", { json: { password: $("#login-pw").value } });
+        await api("/api/login", { json: { username: $("#login-user").value.trim(), password: $("#login-pw").value } });
         $("#login-pw").value = "";
         boot();
       } catch (ex) { err.textContent = ex.message; $("#login-pw").select(); }
@@ -242,7 +252,7 @@
 
   const routes = {
     "": overview, new: newScan, scan: scanPage, schedules: schedulesPage, schedule: schedulePage, github: githubPage,
-    scope: scopePage, logins: loginsPage, engines: enginesPage, settings: settingsPage,
+    scope: scopePage, logins: loginsPage, engines: enginesPage, settings: settingsPage, team: teamPage, activity: activityPage,
   };
   let lastRoute = "";
   async function route() {
@@ -264,7 +274,10 @@
   async function boot() {
     try {
       const me = await api("/api/me");
+      ME = { ...me.user, must_change: me.must_change };
       $("#version").textContent = `secagent ${me.version}`;
+      $("#whoami").textContent = `${ME.name || ME.username} · ${ROLE[ME.role]?.[0] || ME.role}`;
+      if (ME.must_change) location.hash = "#/settings";
     } catch { return; }
     buildNav();
     $("#login-view").classList.add("hidden");
@@ -369,10 +382,12 @@
       { value: "upload", label: "Upload a file", icon: "upload", desc: "Zipped code, APK, IPA or desktop app" },
       { value: "image", label: "Container image", icon: "box", desc: "Like nginx:1.27; needs Trivy or Grype" },
       { value: "cloud", label: "Cloud account", icon: "layers", desc: "AWS, Google Cloud, Azure or Kubernetes settings, read-only" },
+      { value: "host", label: "Server", icon: "cpu", desc: "This server or another over SSH: ports, SSH, updates, read-only" },
+      { value: "domain", label: "Domain", icon: "target", desc: "Every subdomain: certificates, takeover risks, open ports" },
       { value: "path", label: "Server folder", icon: "folder", desc: "Only if the admin turned this on" },
     ];
-    const PH = { url: "myshop.com", git: "https://github.com/me/my-app", image: "myapp:1.4", path: "/srv/code/my-app" };
-    const LABEL = { url: "Website address", git: "Repository URL", image: "Image name", path: "Folder on the server" };
+    const PH = { domain: "myshop.com", url: "myshop.com", git: "https://github.com/me/my-app", image: "myapp:1.4", path: "/srv/code/my-app" };
+    const LABEL = { domain: "Domain", url: "Website address", git: "Repository URL", image: "Image name", path: "Folder on the server" };
     const CLOUDS = { aws: ["Amazon Web Services", "AWS profile", "Optional; leave empty for the server's default credentials", "audit"],
       gcp: ["Google Cloud", "Project ID", "Like my-shop-prod", "my-shop-prod"],
       azure: ["Microsoft Azure", "Subscription ID", "From the Azure portal's Subscriptions page", "00000000-0000-0000-0000-000000000000"],
@@ -395,6 +410,22 @@
         } }, v[0]))),
       h("label.field", cloudAcctLabel, cloudAcct, cloudAcctHint),
       h("div.callout", icon("info"), h("div.grow", cloudNote)));
+    // ---- server self-check (this machine, or another one over SSH with the server's own key)
+    let hostMode = "local";
+    const sshInput = h("input", { type: "text", id: "t-ssh", autocomplete: "off", spellcheck: "false", placeholder: "deploy@vps.example.com" });
+    const sshField = h("label.field.hidden", h("span", "SSH address"), sshInput,
+      h("span.hint", "user@server, or user@server:port. Uses the SSH key already set up on this server; no password is asked or stored."));
+    const hostSec = h("div.stack.hidden",
+      h("div.seg.fill", { role: "radiogroup", "aria-label": "Which server" }, [["local", "This server"], ["ssh", "Another server (SSH)"]].map(([k, label]) =>
+        h("button", { type: "button", role: "radio", "aria-checked": String(k === "local"), "data-k": k, onclick: e => {
+          hostMode = k;
+          $$("button", e.currentTarget.parentElement).forEach(b => b.setAttribute("aria-checked", String(b.dataset.k === k)));
+          sshField.classList.toggle("hidden", k !== "ssh");
+        } }, label))),
+      sshField,
+      h("div.callout", icon("info"), h("div.grow", h("p.muted.small", "Checks open databases and ports, Docker ports that skip the firewall, SSH login settings, the firewall, brute-force protection, waiting security updates, extra root accounts and risky files. It also reads the last 7 days of SSH and web logs for attacks: password guessing, break-ins, attack scanners, injection attempts and downloaded secret files. And it looks for malware: web shells, crypto miners, back doors in cron and rootkit tricks. It only reads; nothing on the server is changed. Run secagent as root for the full check."))));
+    const domainSec = h("div.callout.hidden", icon("info"), h("div.grow", h("p.muted.small",
+      "Finds the names under your domain from public certificate logs and common names, then checks each one: expired or expiring certificates, subdomains someone could take over, and databases or admin ports open to the internet. Put it on a schedule to hear about new subdomains and newly open ports.")));
     const targetInput = h("input", { type: "text", id: "t-target", placeholder: PH.url, autocomplete: "off", spellcheck: "false" });
     const fileInput = h("input", { type: "file", id: "t-file", accept: ".zip,.apk,.aab,.xapk,.apks,.ipa,.exe,.dll,.msi,.dmg,.pkg,.appimage,.deb,.rpm,.jar,.asar,.so,.dylib" });
     const targetLabel = h("span", LABEL.url);
@@ -494,8 +525,10 @@
       showRunners();
       targetLabel.textContent = LABEL[v] || "";
       targetInput.placeholder = PH[v] || "";
-      targetField.classList.toggle("hidden", v === "upload" || v === "cloud");
+      targetField.classList.toggle("hidden", v === "upload" || v === "cloud" || v === "host");
       cloudSec.classList.toggle("hidden", v !== "cloud");
+      hostSec.classList.toggle("hidden", v !== "host");
+      domainSec.classList.toggle("hidden", v !== "domain");
       fileField.classList.toggle("hidden", v !== "upload");
       web.classList.toggle("hidden", v !== "url");
     }
@@ -518,7 +551,14 @@
           if (!authorized.checked) { err.textContent = "Tick the box to confirm this is your account or you may audit it."; return; }
           fd.append("target", `${cloudProvider}://${acct}`);
         }
+        else if (state.type === "host") {
+          const addr = sshInput.value.trim().replace(/^ssh:\/\//, "");
+          if (hostMode === "ssh" && !addr) { err.textContent = "Enter the SSH address, like deploy@vps.example.com."; sshInput.focus(); return; }
+          if (!authorized.checked) { err.textContent = "Tick the box to confirm this is your server or you may audit it."; return; }
+          fd.append("target", hostMode === "ssh" ? `ssh://${addr}` : "host://local");
+        }
         else { if (!targetInput.value.trim()) { err.textContent = `Enter the ${(LABEL[state.type] || "target").toLowerCase()}.`; targetInput.focus(); return; } fd.append("target", targetInput.value.trim()); }
+        if (state.type === "domain" && !authorized.checked) { err.textContent = "Tick the box to confirm this domain is yours or you may test it."; return; }
         if (state.type === "url") {
           fd.append("auth_profiles", $$(".t-prof:checked").map(x => x.value).join(","));
           fd.append("api_spec", ($("#t-spec").value || "").trim());
@@ -549,7 +589,7 @@
           catch (ex) { err.textContent = ex.message; }
         }, "Starting");
       } },
-      h("div.form-section", h("div.title", h("b", "What to scan")), options(TYPES, "url", setType), targetField, fileField, cloudSec),
+      h("div.form-section", h("div.title", h("b", "What to scan")), options(TYPES, "url", setType), targetField, fileField, cloudSec, hostSec, domainSec),
       web, androidSec, iosSec, winSec,
       h("div.form-section", h("div.title", h("b", "Options")),
         h("div.grid2",
@@ -607,16 +647,26 @@
     if (s.diff) parts.push(diffCallout(s));
     if (s.target_type === "url" && s.level === "passive" && s.status === "done" && !s.schedule_id) parts.push(await deeperCallout(s));
 
+    const pathsBox = h("div");
     const tabsBox = h("section.panel.section");
-    parts.push(tabsBox);
+    parts.push(pathsBox, tabsBox);
     main.replaceChildren(...parts);
 
     const data = s.status === "done" ? await api(`/api/scans/${id}/findings`).catch(() => null) : null;
+    if (data) {
+      [data.ticketCfg, data.tickets] = await Promise.all([api("/api/tickets/config").catch(() => ({})), api(`/api/scans/${id}/tickets`).catch(() => ({}))]);
+      data.scanId = id;
+    }
     const fresh = s.diff && !s.diff.baseline ? new Set(s.diff.new.map(x => x.fingerprint)) : new Set();
+    if (data?.chains?.length) pathsBox.replaceChildren(attackPaths(data.chains, q => { findingsQuery = q; pick("findings"); }));
     const tabs = [];
     let findingsQuery = "";
     if (data) tabs.push(["findings", "Findings", data.findings.length, () => { const q = findingsQuery; findingsQuery = ""; return findingsView(data, fresh, q); }]);
+    if (data && (s.kind || s.target_type) === "domain") tabs.push(["surface", "Subdomains", data.findings.filter(f => f.rule_id === "surface.subdomain").length, () => surfaceView(data, fresh)]);
     if (data?.owasp?.length) tabs.push(["owasp", "OWASP", null, () => owaspView(data.owasp, q => { findingsQuery = q; pick("findings"); })]);
+    if (data?.compliance?.length) tabs.push(["compliance", "Compliance", null, () => h("div",
+      h("div.callout.section", { style: "margin:16px 20px 0" }, icon("info"), h("div.grow", h("p.small", "Evidence for PCI DSS, ISO 27001 and CIS Controls from this scan, to bring to an audit and to see what to fix first. It isn't a certification: each framework also covers policies, processes and people. Printable versions are under Reports."))),
+      owaspView(data.compliance, (q, c) => { findingsQuery = "ids:" + (c.finding_ids || []).join(","); pick("findings"); }, "controls"))]);
     tabs.push(["log", "Activity", null, () => h("pre.log", s.log || "Waiting to start…")]);
     if (data) tabs.push(["engines", "Engines", data.engines.length, () => enginesView(data)]);
     if (s.reports?.length) tabs.push(["reports", "Reports", s.reports.length, () => reportsView(id, s.reports)]);
@@ -638,6 +688,45 @@
       if (pre) { const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30; pre.textContent = n.log || "Waiting to start…"; if (atEnd) pre.scrollTop = pre.scrollHeight; }
       if (n.status !== s.status && !(n.status === "running" && s.status === "queued")) route();
     }, 2000);
+  }
+
+  function attackPaths(chains, show) {
+    return h("section.panel.section.paths",
+      h("div.panel-head", h("div", h("h2", `Attack paths (${chains.length})`),
+        h("p.muted.small", "Findings that together let an attacker go further than any one of them. Fix the step named under each to break it."))),
+      h("div.pathlist", chains.map(ch => h(`article.path.${ch.severity}`,
+        h("div.path-head", sevBadge(ch.severity), h("h3", ch.title)),
+        h("p.muted", ch.why),
+        h("ol.steps", ch.steps.map((st, i) => h("li",
+          h("button.linkish", { type: "button", title: "Show this finding", onclick: () => show(st.title) }, st.title),
+          ch.steps.every(x => x.label === st.label) ? null : h("span.step-label", st.label), h("span.floc", st.location)))),
+        h("div.path-fix", icon("shieldcheck", "sm"), h("span", h("b", "Break it: "), ch.fix))))));
+  }
+
+  function surfaceView(data, fresh) {
+    const RANK = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
+    const hosts = data.findings.filter(f => f.rule_id === "surface.subdomain").map(f => {
+      const probs = data.findings.filter(x => x.rule_id !== "surface.subdomain" && (x.location === f.location || x.location.startsWith(f.location + ":")));
+      const worst = probs.reduce((w, x) => RANK[x.severity] > RANK[w] ? x.severity : w, "info");
+      return { name: f.location, where: f.evidence || "", probs, worst, isNew: fresh.has(f.fingerprint) };
+    }).sort((a, b) => RANK[b.worst] - RANK[a.worst] || b.probs.length - a.probs.length || a.name.localeCompare(b.name));
+    function short(p) {
+      const port = /^(.+?) is reachable .*\(port (\d+)\)/.exec(p.title);
+      if (port) return `${port[1]} open to the internet (port ${port[2]})`;
+      const svc = /\(([^)]+)\)$/.exec(p.title);
+      return { "surface.takeover": `Can be taken over${svc ? " via " + svc[1] : ""}`, "surface.dangling-cname": "Points to a name that no longer exists",
+        "surface.cert-expired": "Certificate expired", "surface.cert-expiring": "Certificate expires soon", "surface.cert-untrusted": "Certificate not trusted by browsers",
+        "surface.internal-name-exposed": "Sounds internal" }[p.rule_id] || p.title;
+    }
+    if (!hosts.length) return empty("target", "No live names found", "Nothing under this domain answered.");
+    return h("div.table-wrap", h("table.rtable",
+      h("thead", h("tr", ["Name", "Points to", "Problems"].map(x => h("th", x)))),
+      h("tbody", hosts.map(x => h("tr",
+        td("Name", h("b", x.name), x.isNew ? h("span.badge.newtag", { style: "margin-left:8px" }, "New") : null),
+        td("Points to", h("span.muted.mono.small", x.where || "–")),
+        td("Problems", x.probs.length ? h("span.row", { style: "gap:8px;flex-wrap:wrap" }, sevBadge(x.worst),
+          h("span.small", x.probs.sort((a, b) => RANK[b.severity] - RANK[a.severity]).map(short).slice(0, 3).join(" · ") + (x.probs.length > 3 ? ` and ${x.probs.length - 3} more` : "")))
+          : h("span.muted", "None found")))))));
   }
 
   function diffCallout(s) {
@@ -684,32 +773,40 @@
   function findingsView(data, fresh, startQuery = "") {
     if (!data.findings.length) return empty("shieldcheck", "No findings", "The engines that ran found nothing. That's good news, though not a guarantee: see the Engines tab for what ran.");
     const counts = Object.fromEntries(SEV.map(k => [k, data.findings.filter(f => f.severity === k).length]));
-    const state = { sev: new Set(SEV.filter(k => counts[k])), q: startQuery.toLowerCase(), onlyNew: false };
+    const state = { sev: new Set(SEV.filter(k => counts[k])), q: startQuery.toLowerCase(), onlyNew: false, by: "severity" };
+    const hasRisk = data.findings.some(f => f.risk != null);
+    const sortSeg = hasRisk ? h("div.seg.sm", { role: "radiogroup", "aria-label": "Sort findings" }, [["severity", "Severity"], ["risk", "Risk here"]].map(([k, label]) =>
+      h("button", { type: "button", role: "radio", "aria-checked": String(k === "severity"), "data-k": k, title: k === "risk" ? "Known exploited, reachable, part of an attack path..." : "",
+        onclick: e => { state.by = k; $$("button", e.currentTarget.parentElement).forEach(b => b.setAttribute("aria-checked", String(b.dataset.k === k))); draw(); } }, label))) : null;
     const list = h("div");
     const chips = SEV.filter(k => counts[k]).map(k => h(`button.chip.${k}`, { type: "button", "aria-pressed": "true",
       onclick: e => { state.sev.has(k) ? state.sev.delete(k) : state.sev.add(k); e.currentTarget.setAttribute("aria-pressed", String(state.sev.has(k))); draw(); } },
       h("i"), `${counts[k]} ${k}`));
     const newChip = fresh.size ? h("button.chip.toggle", { type: "button", "aria-pressed": "false",
       onclick: e => { state.onlyNew = !state.onlyNew; e.currentTarget.setAttribute("aria-pressed", String(state.onlyNew)); draw(); } }, `Only new (${fresh.size})`) : null;
-    const search = h("div.search.input-icon", icon("search", "sm"), h("input", { type: "text", placeholder: "Filter by title, file, CWE, OWASP or engine", "aria-label": "Filter findings", value: startQuery,
+    const search = h("div.search.input-icon", icon("search", "sm"), h("input", { type: "text", placeholder: "Filter by title, file, CWE, OWASP or engine", "aria-label": "Filter findings", value: startQuery.startsWith("ids:") ? "" : startQuery,
       oninput: e => { state.q = e.target.value.toLowerCase(); draw(); } }));
     function draw() {
-      const rows = data.findings.filter(f => state.sev.has(f.severity) && (!state.onlyNew || fresh.has(f.fingerprint)) &&
-        (!state.q || [f.title, f.location, f.rule_id, ...(f.cwe || []), ...(f.owasp || []), ...(f.engines || [])].join(" ").toLowerCase().includes(state.q)));
-      list.replaceChildren(...(rows.length ? rows.map(f => findingRow(f, fresh.has(f.fingerprint))) : [empty("search", "Nothing matches", "Change the filters to see more findings.")]));
+      const ids = state.q.startsWith("ids:") ? new Set(state.q.slice(4).split(",")) : null;
+      const rows = data.findings.filter(f => state.sev.has(f.severity) && (!state.onlyNew || fresh.has(f.fingerprint)) && (!ids || ids.has(f.fingerprint)) &&
+        (!state.q || ids || [f.title, f.location, f.rule_id, ...(f.cwe || []), ...(f.owasp || []), ...(f.engines || [])].join(" ").toLowerCase().includes(state.q)));
+      if (state.by === "risk") rows.sort((a, b) => (b.risk ?? 0) - (a.risk ?? 0));
+      list.replaceChildren(...(rows.length ? rows.map(f => findingRow(f, fresh.has(f.fingerprint), data, draw)) : [empty("search", "Nothing matches", "Change the filters to see more findings.")]));
     }
     draw();
-    return h("div", h("div.filters", chips, newChip, search), list);
+    const kinds = Object.keys(data.ticketCfg || {});
+    const ticketBtn = kinds.length && can("scan") ? h("button.btn.sm", { type: "button", onclick: () => ticketDialog(data, null, draw) }, icon("send", "sm"), "Create tickets") : null;
+    return h("div", h("div.filters", chips, newChip, sortSeg, search, ticketBtn), list);
   }
 
   // ------------------------------------------------------------------ OWASP coverage
   const OSTATUS = { issues: ["Issues", "alert"], checked: ["Checked", "check"], manual: ["Review by hand", "eye"], "not-checked": ["Not checked", "minus"] };
-  function owaspView(lists, showFindings) {
+  function owaspView(lists, showFindings, noun = "categories") {
     return h("div.owasp", lists.map(l => {
       const pct = Math.round((l.checked / l.total) * 100);
       return h("section.olist",
         h("div.olist-head",
-          h("div", h("h3", l.title), h("p.muted.small", `${l.checked} of ${l.total} categories checked`, l.with_issues ? `, ${l.with_issues} with issues` : ", none with issues")),
+          h("div", h("h3", l.title), h("p.muted.small", `${l.checked} of ${l.total} ${noun} checked`, l.with_issues ? `, ${l.with_issues} with issues` : ", none with issues")),
           h("div.ometer", { role: "img", "aria-label": `${l.checked} of ${l.total} checked` }, l.categories.map(c => h(`span.${c.status}${c.worst ? "." + c.worst : ""}`, { title: `${c.id}: ${OSTATUS[c.status][0]}` })))),
         h("ul.ocats", l.categories.map(c => {
           const [stLabel] = OSTATUS[c.status];
@@ -722,27 +819,65 @@
               h("div.owhat", c.what),
               c.advice ? h("div.oadvice", icon("info", "sm"), c.advice) : null,
               c.engines.length ? h("div.oengines", c.status === "issues" ? "Found by " : "Checked by ", c.engines.join(", ")) : null),
-            h("div.oend", pill, c.status === "issues" ? h("button.btn.sm.ghost", { type: "button", onclick: () => showFindings(c.label) }, "Show") : null));
+            h("div.oend", pill, c.status === "issues" ? h("button.btn.sm.ghost", { type: "button", onclick: () => showFindings(c.label, c) }, "Show") : null));
         })));
     }));
   }
 
-  function findingRow(f, isNew) {
+  const KIND_NAME = { github: "GitHub issue", jira: "Jira ticket" };
+  function ticketDialog(data, f, redraw) {
+    const kinds = Object.keys(data.ticketCfg || {});
+    const box = h("div.modal-back");
+    const kindSel = h("select", kinds.map(k => h("option", { value: k }, `${KIND_NAME[k]}${k === "github" ? ` in ${data.ticketCfg[k].repo}` : ` in ${data.ticketCfg[k].project}`}`)));
+    const minSel = h("select", SEV.slice(0, 4).map(x => h("option", { value: x, selected: x === (data.ticketCfg[kinds[0]]?.min_severity || "high") }, `${x[0].toUpperCase()}${x.slice(1)} and worse`)));
+    const count = () => f ? 1 : data.findings.filter(x => SEV.indexOf(x.severity) <= SEV.indexOf(minSel.value) && x.verdict !== "likely_false_positive").length;
+    const note = h("p.muted.small");
+    const upd = () => { note.textContent = f ? `One ticket for "${f.title}".` : `${count()} finding(s) become tickets. Ones that already have a ticket are linked, not repeated.`; };
+    minSel.addEventListener("change", upd); upd();
+    const err = h("p.form-error", { role: "alert" });
+    const go = h("button.btn.primary", { type: "submit" }, icon("send", "sm"), "Create");
+    const close = () => box.remove();
+    box.append(h("form.panel.modal", { novalidate: true, role: "dialog", "aria-modal": "true", "aria-label": "Create tickets", onsubmit: async e => {
+        e.preventDefault(); err.textContent = "";
+        if (!f && count() > 50) { err.textContent = "That's more than 50; pick a higher minimum."; return; }
+        await busy(go, async () => {
+          try {
+            const r = await api(`/api/scans/${data.scanId}/tickets`, { json: { kind: kindSel.value, ...(f ? { fingerprints: [f.fingerprint] } : { min_severity: minSel.value }) } });
+            for (const x of r.results) if (x.url) (data.tickets[x.fingerprint] ||= []).some(t => t.url === x.url) || data.tickets[x.fingerprint].push({ kind: kindSel.value, url: x.url });
+            const failed = r.results.filter(x => x.error).length;
+            toast(`${r.created} ticket(s) created${r.existing ? `, ${r.existing} already existed` : ""}${failed ? `, ${failed} failed` : ""}.`, failed ? "err" : undefined);
+            close(); redraw();
+          } catch (ex) { err.textContent = ex.message; }
+        }, "Creating");
+      } },
+      h("div.panel-head", h("h2", f ? "Create a ticket" : "Create tickets"), h("button.btn.ghost.icon", { type: "button", "aria-label": "Close", onclick: close }, icon("x"))),
+      h("div.form-section", field("Where", kindSel), f ? null : field("Which findings", minSel), note, err,
+        h("div.form-actions", h("button.btn", { type: "button", onclick: close }, "Cancel"), go))));
+    box.addEventListener("click", e => { if (e.target === box) close(); });
+    document.body.append(box);
+    $("select", box).focus();
+  }
+
+  function findingRow(f, isNew, data, redraw) {
     const meta = [["Rule", f.rule_id], ["CWE", (f.cwe || []).join(", ")], ["OWASP", (f.owasp || []).join(", ")], ["CVE", f.cve],
-      ["Found by", (f.engines || []).join(", ")], ["Confidence", f.confidence], ["AI verdict", f.verdict ? f.verdict.replaceAll("_", " ") : null]].filter(([, v]) => v);
+      ["Found by", (f.engines || []).join(", ")], ["Risk here", f.risk != null ? `${f.risk}/100` : null], ["Confidence", f.confidence], ["AI verdict", f.verdict ? f.verdict.replaceAll("_", " ") : null]].filter(([, v]) => v);
     const refs = (f.references || []).filter(u => /^https?:\/\//.test(u)).slice(0, 4);
     return h(`details.finding${f.verdict === "likely_false_positive" ? ".fp" : ""}`,
       h("summary", sevBadge(f.severity),
-        h("div", h("div.ftitle", f.title, isNew ? h("span.badge.newtag", "New") : null, f.verdict === "likely_false_positive" ? h("span.badge", "Likely false positive") : null),
+        h("div", h("div.ftitle", f.title, isNew ? h("span.badge.newtag", "New") : null, data?.tickets?.[f.fingerprint]?.length ? h("span.badge", { title: "Has a ticket" }, "Ticket") : null, f.verdict === "likely_false_positive" ? h("span.badge", "Likely false positive") : null),
           h("div.floc", { title: f.location }, f.location)),
         icon("chev", "chev")),
       h("div.fbody",
         f.description ? h("div", h("div.k", "What it means"), h("p", f.description)) : null,
+        f.risk_why?.length ? h("div", h("div.k", "Why it ranks here"), h("ul.whylist", f.risk_why.map(w => h("li", w)))) : null,
         f.fix ? h("div.fix", h("div.k", "How to fix"), h("p", f.fix)) : null,
         f.evidence ? h("div", h("div.k", "Evidence"), h("pre", f.evidence)) : null,
         f.patch ? h("details", h("summary.small", { style: "cursor:pointer;font-weight:500" }, "Suggested patch"), h("pre", { style: "margin-top:8px" }, f.patch)) : null,
         f.ai_notes ? h("p.muted", f.ai_notes) : null,
         h("dl.kv", meta.flatMap(([k, v]) => [h("dt", k), h("dd", v)])),
+        data && (data.tickets?.[f.fingerprint]?.length || (Object.keys(data.ticketCfg || {}).length && can("scan"))) ? h("div.row.ticketrow", { style: "gap:8px;flex-wrap:wrap" },
+          ...(data.tickets?.[f.fingerprint] || []).map(t => h("a.badge.ticket", { href: t.url, target: "_blank", rel: "noopener noreferrer" }, icon("ext", "sm"), KIND_NAME[t.kind] || t.kind)),
+          Object.keys(data.ticketCfg || {}).length && can("scan") ? h("button.btn.sm", { type: "button", onclick: () => ticketDialog(data, f, redraw) }, icon("send", "sm"), "Create ticket") : null) : null,
         refs.length ? h("div", h("div.k", "References"), h("div.stack-sm", refs.map(u => h("a.small", { href: u, target: "_blank", rel: "noopener noreferrer" }, u)))) : null));
   }
 
@@ -830,9 +965,12 @@
   function reportsView(id, reports) {
     const INFO = { "report.html": ["Report", "A readable report to share or print"], "report.json": ["JSON", "Every finding, for your own tools"],
       "report.sarif": ["SARIF", "For GitHub code scanning, VS Code and other SARIF viewers"], "report.md": ["Markdown", "For a ticket or a pull request comment"],
-      "sbom.cdx.json": ["SBOM", "CycloneDX software bill of materials"] };
-    return h("div", reports.map(r => h("a.list-row", { href: `/api/scans/${id}/${r}`, target: r === "report.html" ? "_blank" : null, rel: "noopener" },
-      icon("file"), h("div", h("div.title", INFO[r]?.[0] || r), h("div.meta", INFO[r]?.[1] || "")), h("div.end", icon(r === "report.html" ? "ext" : "download", "sm")))));
+      "sbom.cdx.json": ["SBOM", "CycloneDX software bill of materials"],
+      "compliance-pci.html": ["PCI DSS v4.0 evidence", "Each requirement with what this scan found, to print for an audit"],
+      "compliance-iso27001.html": ["ISO 27001 evidence", "Annex A controls with what this scan found, to print for an audit"],
+      "compliance-cis.html": ["CIS Controls evidence", "CIS Controls v8 safeguards with what this scan found"] };
+    return h("div", reports.map(r => h("a.list-row", { href: `/api/scans/${id}/${r}`, target: r.endsWith(".html") ? "_blank" : null, rel: "noopener" },
+      icon("file"), h("div", h("div.title", INFO[r]?.[0] || r), h("div.meta", INFO[r]?.[1] || "")), h("div.end", icon(r.endsWith(".html") ? "ext" : "download", "sm")))));
   }
 
   // ------------------------------------------------------------------ schedules
@@ -904,7 +1042,7 @@
         panel("Runs", null, s.runs.length ? h("div", s.runs.map(scanRow)) : empty("clock", "No runs yet", "Press Run now, or wait for the next run.")),
         panel("Alerts", testBtn, h("div.panel-body", h("dl.kv",
           h("dt", "Sent to"), h("dd", alerts.length ? alerts.join(", ") : "Shown here only"),
-          h("dt", "When"), h("dd", `New issues rated ${s.alert.min_severity || "high"} or worse${s.alert.on_failure !== false ? ", and when a run fails" : ""}`),
+          h("dt", "When"), h("dd", `New issues rated ${s.alert.min_severity || "high"} or worse${s.target_type === "domain" && s.alert.changes !== false ? ", new subdomains and newly open ports" : ""}${s.alert.on_failure !== false ? ", and when a run fails" : ""}`),
           h("dt", "Last alert"), h("dd", s.last_alert ? (() => { const [t, ...rest] = s.last_alert.split(" · "); return `${fmtTime(t)}: ${rest.join(" · ")}`; })() : "None yet"),
           h("dt", "Runs kept"), h("dd", `The last ${s.keep_runs}`))))),
       formBox].filter(Boolean));
@@ -917,7 +1055,7 @@
     const profiles = await api("/api/auth-profiles");
     const err = h("p.form-error", { role: "alert" });
     const name = h("input", { type: "text", value: src.name || "", placeholder: "Shop staging, nightly" });
-    const ttype = h("select", ["url", "git", "image", "path"].map(t => h("option", { value: t, selected: (src.target_type || "url") === t }, KIND[t][0])));
+    const ttype = h("select", ["url", "domain", "git", "image", "host", "path"].map(t => h("option", { value: t, selected: (src.target_type || "url") === t }, KIND[t][0])));
     const target = h("input", { type: "text", value: src.target || "", placeholder: "myshop.com" });
     const level = h("select", ["passive", "safe", "active"].map(l => h("option", { value: l, selected: (src.level || "passive") === l }, LEVEL[l])));
     const profBoxes = profiles.map(p => check(h("input", { type: "checkbox", value: p.id, class: "sf-prof", checked: (o.auth_profiles || []).includes(p.id) }), `${p.name} (${p.config.host})`));
@@ -932,6 +1070,8 @@
     const hook = h("input", { type: "text", value: al.webhook_env || "", placeholder: "SECAGENT_WEBHOOK_URL" });
     const email = h("input", { type: "text", value: al.email_to || "", placeholder: meta.smtp ? "me@myshop.com" : "Set up email on the server first", disabled: !meta.smtp && !al.email_to });
     const onFail = h("input", { type: "checkbox", checked: al.on_failure !== false });
+    const changes = h("input", { type: "checkbox", checked: al.changes !== false });
+    const changesRow = check(changes, "Also alert me about every new subdomain and newly open port, whatever its level");
     const keep = h("input", { type: "number", min: 2, max: 500, value: (existing && existing.keep_runs) || 30 });
     const ok = h("input", { type: "checkbox", checked: !!o.confirmed });
     const offline = h("input", { type: "checkbox", checked: !!o.offline });
@@ -945,6 +1085,8 @@
       atF.classList.toggle("hidden", freq.value === "hours");
       wdF.classList.toggle("hidden", freq.value !== "weekly");
       webOnly.classList.toggle("hidden", ttype.value !== "url");
+      changesRow.classList.toggle("hidden", ttype.value !== "domain");
+      target.placeholder = { domain: "myshop.com", host: "host://local or ssh://deploy@vps.example.com", git: "https://github.com/me/my-app", image: "myapp:1.4", path: "/srv/code/my-app" }[ttype.value] || "myshop.com";
     }
     freq.addEventListener("change", sync);
     ttype.addEventListener("change", sync);
@@ -956,7 +1098,7 @@
           auth_profiles: $$(".sf-prof:checked", box).map(x => Number(x.value)),
           freq: freq.value, every_hours: Number(every.value), at_time: at.value, weekday: Number(wd.value), tz: tz.value.trim(),
           keep_runs: Number(keep.value), run_now: runNow.checked,
-          alert: { min_severity: minSev.value, webhook_env: hook.value.trim(), email_to: email.value.trim(), on_failure: onFail.checked } };
+          alert: { min_severity: minSev.value, webhook_env: hook.value.trim(), email_to: email.value.trim(), on_failure: onFail.checked, changes: changes.checked } };
         if (!body.target) { err.textContent = "Enter what to scan."; target.focus(); return; }
         await busy(save, async () => {
           try {
@@ -978,7 +1120,7 @@
         h("div.grid2", field("Alert me about new issues from", minSev),
           field("Chat webhook", hook, "Name of the environment variable that holds the URL"),
           field("Email to", email, meta.smtp ? "Separate addresses with commas" : "Set SECAGENT_SMTP_HOST and SECAGENT_SMTP_FROM on the server to use email")),
-        check(onFail, "Also alert me when a run fails or isn't allowed, for example when a scope entry expires"),
+        check(onFail, "Also alert me when a run fails or isn't allowed, for example when a scope entry expires"), changesRow,
         meta.public_url ? null : h("p.hint.small.muted", "Set SECAGENT_WEB_PUBLIC_URL on the server to put a link to each run in the alert.")),
       h("div.form-section", h("div.title", h("b", "Options")),
         h("div.grid2", field("Depth", depth), field("Keep the last", keep, "Runs; older ones are deleted")),
@@ -1206,6 +1348,139 @@
   }
 
   // ------------------------------------------------------------------ settings
+  // ------------------------------------------------------------------ team (admins)
+  const ROLE = { admin: ["Admin", "Everything, including the team, scope, test logins and GitHub"],
+    analyst: ["Analyst", "Runs scans and schedules inside the scope an admin set"], viewer: ["Viewer", "Sees results and reports, changes nothing"] };
+  function secretCallout(who, temp) {
+    const code = h("code.secret", temp);
+    return h("div.callout.ok.section", icon("key"), h("div.grow",
+      h("b", `One-time password for ${who}`),
+      h("p", "Give it to them in person or over a private message. It's shown only now; they choose their own at first sign-in."),
+      h("div.row", { style: "gap:10px;flex-wrap:wrap" }, code,
+        h("button.btn.sm", { type: "button", onclick: async e => { try { await navigator.clipboard.writeText(temp); e.currentTarget.textContent = "Copied"; } catch { toast("Select the password and copy it.", "err"); } } }, "Copy"))));
+  }
+  async function teamPage(main) {
+    const rows = await api("/api/users");
+    const note = h("div");
+    const err = h("p.form-error", { role: "alert" });
+    const uname = h("input", { type: "text", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: "sara@myshop.com" });
+    const fname = h("input", { type: "text", autocomplete: "off", placeholder: "Sara Khan" });
+    const role = h("select", Object.entries(ROLE).map(([k, [l]]) => h("option", { value: k, selected: k === "analyst" }, l)));
+    const roleHint = h("span.hint", ROLE.analyst[1]);
+    role.addEventListener("change", () => { roleHint.textContent = ROLE[role.value][1]; });
+    const add = h("button.btn.primary", { type: "submit" }, icon("plus", "sm"), "Add member");
+    const form = h("form.panel", { novalidate: true, onsubmit: async e => {
+        e.preventDefault(); err.textContent = "";
+        if (!uname.value.trim()) { err.textContent = "Enter a user name or email address."; uname.focus(); return; }
+        await busy(add, async () => {
+          try {
+            const r = await api("/api/users", { json: { username: uname.value.trim(), name: fname.value.trim(), role: role.value } });
+            const who = uname.value.trim().toLowerCase();
+            uname.value = ""; fname.value = "";
+            await teamPage(main);
+            $("#team-note").replaceChildren(secretCallout(who, r.temporary_password));
+          } catch (ex) { err.textContent = ex.message; }
+        }, "Adding");
+      } },
+      h("div.panel-head", h("h2", "Add a member")),
+      h("div.form-section", h("div.grid3", field("User name", uname, "What they type to sign in"), field("Name", fname, "Optional"), h("label.field", h("span", "Role"), role, roleHint))),
+      h("div.form-section", err, h("div.form-actions", add)));
+    note.id = "team-note";
+    const roleSel = r => h("select.sm", { "aria-label": `Role of ${r.username}`, disabled: r.owner || r.id === ME.id, onchange: async e => {
+        try { await api(`/api/users/${r.id}`, { method: "PUT", json: { role: e.target.value } }); toast(`${r.username} is now ${ROLE[e.target.value][0].toLowerCase()}. They'll sign in again.`); }
+        catch (ex) { toast(ex.message, "err"); e.target.value = r.role; }
+      } }, Object.entries(ROLE).map(([k, [l]]) => h("option", { value: k, selected: k === r.role }, l)));
+    const actions = r => r.owner || r.id === ME.id ? h("span.muted.small", r.owner ? "Owner" : "You") : h("div.row", { style: "gap:6px;justify-content:flex-end" },
+      h("button.btn.sm", { onclick: async e => { await busy(e.currentTarget, async () => {
+        try { const x = await api(`/api/users/${r.id}/reset`, { method: "POST" }); $("#team-note").replaceChildren(secretCallout(r.username, x.temporary_password)); }
+        catch (ex) { toast(ex.message, "err"); } }); } }, "Reset password"),
+      h("button.btn.sm", { onclick: async () => {
+        try { await api(`/api/users/${r.id}`, { method: "PUT", json: { disabled: !r.disabled } }); toast(r.disabled ? `${r.username} can sign in again.` : `${r.username} can't sign in now.`); teamPage(main); }
+        catch (ex) { toast(ex.message, "err"); } } }, r.disabled ? "Turn on" : "Turn off"),
+      h("button.btn.ghost.icon.sm", { title: `Remove ${r.username}`, "aria-label": `Remove ${r.username}`, onclick: async () => {
+        if (!await confirmDialog({ title: `Remove ${r.username}?`, body: "They're signed out and can't sign in again. Their past actions stay in the activity log.", confirm: "Remove", danger: true })) return;
+        try { await api(`/api/users/${r.id}`, { method: "DELETE" }); toast(`${r.username} removed.`); teamPage(main); } catch (ex) { toast(ex.message, "err"); } } }, icon("trash")));
+    main.replaceChildren(
+      pageHead({ title: "Team", sub: "Give each person their own sign-in and only the access they need. Every change anyone makes is in the activity log." }),
+      note,
+      h("section.panel.section", h("div.table-wrap", h("table.rtable",
+        h("thead", h("tr", ["Member", "Role", "Last sign-in", ""].map(x => h("th", x)))),
+        h("tbody", rows.map(r => h(`tr${r.disabled ? ".muted" : ""}`,
+          td("Member", h("b", r.name || r.username), h("span.sub", r.username + (r.must_change ? " · hasn't signed in yet" : "") + (r.disabled ? " · turned off" : ""))),
+          td("Role", roleSel(r)),
+          td("Last sign-in", r.last_login ? h("span", { title: fmtTime(r.last_login) }, ago(r.last_login)) : h("span.muted", r.owner ? "–" : "Never")),
+          h("td.actions", actions(r)))))))),
+      h("div.section", form),
+      h("div.grid3.section.roles", Object.entries(ROLE).map(([k, [l, d]]) => h("div.panel.panel-body", h("b", l), h("p.muted.small", d)))));
+  }
+
+  // ------------------------------------------------------------------ activity log (admins)
+  async function activityPage(main) {
+    const state = { q: "", user: "", rows: [] };
+    const list = h("tbody");
+    const more = h("button.btn", { type: "button" }, "Show older");
+    const users = await api("/api/users");
+    const who = h("select", { "aria-label": "Member" }, [h("option", { value: "" }, "Everyone"), ...users.map(u => h("option", { value: u.username }, u.name ? `${u.name} (${u.username})` : u.username))]);
+    const search = h("div.search.input-icon", icon("search", "sm"), h("input", { type: "text", placeholder: "Filter by action, target or address", "aria-label": "Filter activity" }));
+    const row = r => h(`tr${r.status >= 400 ? ".warnrow" : ""}`,
+      td("When", h("span", { title: fmtTime(r.time) }, ago(r.time))),
+      td("Who", h("b", r.user), r.role ? h("span.sub", ROLE[r.role]?.[0] || r.role) : null),
+      td("What", r.action, r.status >= 400 ? h("span.badge.sev.high", { style: "margin-left:8px" }, "Refused") : null),
+      td("Target", h("span.mono.small.wrap", r.target || "–")),
+      td("From", h("span.mono.small", r.ip || "–")));
+    async function load(reset) {
+      const before = reset || !state.rows.length ? "" : state.rows[state.rows.length - 1].time;
+      const qs = new URLSearchParams({ limit: 100, ...(state.q && { q: state.q }), ...(state.user && { user_name: state.user }), ...(before && { before }) });
+      const rows = await api(`/api/activity?${qs}`);
+      state.rows = reset ? rows : state.rows.concat(rows);
+      list.replaceChildren(...(state.rows.length ? state.rows.map(row) : [h("tr", h("td", { colspan: 5 }, empty("log", "Nothing yet", "Sign-ins, scans and changes show up here.")))]));
+      more.classList.toggle("hidden", rows.length < 100);
+    }
+    let t = null;
+    $("input", search).addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value.trim(); load(true); }, 250); });
+    who.addEventListener("change", () => { state.user = who.value; load(true); });
+    more.addEventListener("click", () => busy(more, () => load(false)));
+    main.replaceChildren(
+      pageHead({ title: "Activity log", sub: "Who signed in, started scans and changed settings, newest first. Kept for the last 20,000 actions." }),
+      h("section.panel", h("div.filters.panel-body", who, search),
+        h("div.table-wrap", h("table.rtable", h("thead", h("tr", ["When", "Who", "What", "Target", "From"].map(x => h("th", x)))), list)),
+        h("div.panel-body", { style: "text-align:center" }, more)));
+    await load(true);
+  }
+
+  function ticketSettings() {
+    const box = h("section.panel", h("div.panel-head", h("h2", "Tickets"), h("span.muted.small", "Turn findings into GitHub issues or Jira tickets")), h("div.panel-body", h("div.skeleton", { style: "height:80px" })));
+    (async () => {
+      const cfg = await api("/api/tickets/config");
+      const forms = [
+        ["github", "GitHub issues", [["repo", "Repository", "owner/name", "The issues go here"], ["token_env", "Token variable", "SECAGENT_GITHUB_TOKEN", "Name of the environment variable that holds a token with Issues: read and write"]]],
+        ["jira", "Jira", [["base", "Jira site", "https://yourteam.atlassian.net", ""], ["project", "Project key", "SEC", ""], ["issue_type", "Issue type", "Bug", ""],
+          ["email_env", "Email variable", "SECAGENT_JIRA_EMAIL", "Jira Cloud: the variable with the account email. Leave empty for a Data Center personal token"],
+          ["token_env", "Token variable", "SECAGENT_JIRA_TOKEN", "Name of the variable that holds the API token"]]],
+      ].map(([kind, title, fields]) => {
+        const c = cfg[kind] || {};
+        const inputs = Object.fromEntries(fields.map(([k, , ph]) => [k, h("input", { type: "text", value: c[k] ?? (k === "token_env" || k === "email_env" ? ph : ""), placeholder: ph, spellcheck: "false", autocomplete: "off" })]));
+        const min = h("select", SEV.slice(0, 4).map(x => h("option", { value: x, selected: (c.min_severity || "high") === x }, `${x[0].toUpperCase()}${x.slice(1)} and worse`)));
+        const err = h("p.form-error", { role: "alert" });
+        const save = h("button.btn.primary.sm", { type: "submit" }, cfg[kind] ? "Save" : `Turn on ${title}`);
+        const status = cfg[kind] ? h(`span.badge${cfg[kind].ready ? ".ok" : ""}`, cfg[kind].ready ? "Ready" : "Token variable not set on the server") : h("span.badge", "Off");
+        return h("form.form-section", { novalidate: true, onsubmit: async e => {
+            e.preventDefault(); err.textContent = "";
+            await busy(save, async () => {
+              try { await api("/api/tickets/config", { json: { kind, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value.trim()])), min_severity: min.value } }); toast(`${title} saved.`); route(); }
+              catch (ex) { err.textContent = ex.message; }
+            }, "Saving");
+          } },
+          h("div.title", h("b", title), status),
+          h("div.grid2", ...fields.map(([k, label, , hint]) => field(label, inputs[k], hint || null)), field("Default for “Create tickets”", min)),
+          err, h("div.form-actions", cfg[kind] ? h("button.btn.sm", { type: "button", onclick: async () => { await api(`/api/tickets/config/${kind}`, { method: "DELETE" }); toast(`${title} turned off.`); route(); } }, "Turn off") : null, save));
+      });
+      box.replaceChildren(box.firstChild, ...forms,
+        h("div.panel-body", h("p.muted.small", "Tokens stay in the server's environment; only the variable's name is saved here. Each finding gets one ticket: running it again links the existing one.")));
+    })().catch(e => box.replaceChildren(box.firstChild, h("div.panel-body", h("p.form-error", e.message))));
+    return box;
+  }
+
   async function settingsPage(main) {
     const me = await api("/api/me");
     const cur = (() => { try { return localStorage.getItem("secagent-theme") || "system"; } catch { return "system"; } })();
@@ -1218,7 +1493,9 @@
     const err = h("p.form-error", { role: "alert" });
     const save = h("button.btn.primary", { type: "submit" }, "Change password");
     main.replaceChildren(
-      pageHead({ title: "Settings" }),
+      pageHead({ title: "Settings", sub: `Signed in as ${ME.name || ME.username} (${ROLE[ME.role]?.[0] || ME.role})` }),
+      ME.must_change ? h("div.callout.warn.section", icon("key"), h("div.grow", h("b", "Choose your own password"),
+        h("p", "You signed in with a one-time password. Pick your own below; until then you can look around but not change anything."))) : null,
       h("div.stack",
         panel("Appearance", null, h("div.panel-body.row", { style: "justify-content:space-between" },
           h("div", h("b", "Theme"), h("p.muted.small", "System follows your device's light or dark setting.")), h("div.seg", themeBtns))),
@@ -1226,15 +1503,16 @@
             e.preventDefault(); err.textContent = "";
             if ($("#p-new").value.length < 12) { err.textContent = "Use at least 12 characters for the new password."; return; }
             await busy(save, async () => {
-              try { await api("/api/password", { json: { current: $("#p-cur").value, new: $("#p-new").value } }); toast("Password changed. Please sign in again."); showLogin(); }
+              try { await api("/api/password", { json: { current: $("#p-cur").value, new: $("#p-new").value } }); toast("Password changed. Please sign in again."); ME.must_change = false; showLogin(); }
               catch (ex) { err.textContent = ex.message; }
             }, "Saving");
           } },
-          h("div.panel-head", h("h2", "Admin password")),
+          h("div.panel-head", h("h2", ME.id === 0 ? "Owner password" : "Your password")),
           h("div.form-section", h("div.grid2",
             field("Current password", h("input", { type: "password", id: "p-cur", autocomplete: "current-password" })),
             field("New password", h("input", { type: "password", id: "p-new", autocomplete: "new-password", minlength: 12 }), "At least 12 characters. Everyone signed in is signed out.")),
             err, h("div.form-actions", save))),
+        can("admin") ? ticketSettings() : null,
         panel("Session", null, h("div.panel-body.row", { style: "justify-content:space-between" },
           h("div", h("b", "Sign out of this browser"), h("p.muted.small", `secagent ${me.version}`)),
           h("button.btn", { onclick: async () => { await api("/api/logout", { method: "POST" }); showLogin(); } }, icon("logout", "sm"), "Sign out")))));

@@ -1,0 +1,7 @@
+Listing...
+dpkg/noble-updates,noble-security 1.22.6ubuntu6.7 amd64 [upgradable from: 1.22.6ubuntu6.6]
+libc-bin/noble-updates,noble-security 2.39-0ubuntu8.14 amd64 [upgradable from: 2.39-0ubuntu8.13]
+libc6/noble-updates,noble-security 2.39-0ubuntu8.14 amd64 [upgradable from: 2.39-0ubuntu8.13]
+login/noble-updates,noble-security 1:4.13+dfsg1-4ubuntu3.4 amd64 [upgradable from: 1:4.13+dfsg1-4ubuntu3.2]
+passwd/noble-updates,noble-security 1:4.13+dfsg1-4ubuntu3.4 amd64 [upgradable from: 1:4.13+dfsg1-4ubuntu3.2]
+perl-base/noble-updates,noble-security 5.38.2-3.2ubuntu0.9 amd64 [upgradable from: 5.38.2-3.2ubuntu0.7]

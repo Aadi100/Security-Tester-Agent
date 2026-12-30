@@ -7,7 +7,7 @@ import os
 import re
 
 from .. import __version__
-from .. import owasp
+from .. import compliance, owasp
 from ..models import ScanResult, Severity
 
 SARIF_LEVEL = {Severity.CRITICAL: "error", Severity.HIGH: "error", Severity.MEDIUM: "warning", Severity.LOW: "note", Severity.INFO: "note"}
@@ -21,7 +21,7 @@ def to_json(r: ScanResult) -> dict:
         "level": r.level.name.lower(), "started": r.started, "finished": r.finished, "ai_used": r.ai_used,
         "score": r.score(), "grade": r.grade(), "counts": r.counts(), "summary": r.summary, "notes": r.notes,
         "plan": r.plan, "engines": [vars(x) for x in r.runs], "findings": [f.to_dict() for f in r.findings],
-        "owasp": owasp.coverage(r),
+        "owasp": owasp.coverage(r), "chains": r.chains, "compliance": compliance.coverage(r),
     }
 
 
@@ -66,12 +66,18 @@ def to_markdown(r: ScanResult, limit: int = 50) -> str:
     lines = [f"## secagent: {r.grade()} ({r.score()}/100)", "", r.summary, "",
              "| Critical | High | Medium | Low | Info |", "|---|---|---|---|---|",
              f"| {c['critical']} | {c['high']} | {c['medium']} | {c['low']} | {c['info']} |", ""]
+    if r.chains:
+        lines += ["### Attack paths", ""]
+        for ch in r.chains:
+            lines.append(f"- **{ch['severity'].upper()}** {ch['title']}: " + " → ".join(st['title'] for st in ch["steps"]) + f"  \n  Break it: {ch['fix']}")
+        lines += ["", "### Findings", ""]
     for f in r.findings[:limit]:
         fp = " _(likely false positive)_" if f.verdict == "likely_false_positive" else ""
         lines.append(f"- **{f.severity.label.upper()}** {f.title} — `{f.location}`{fp}  \n  Fix: {f.fix}")
     if len(r.findings) > limit:
         lines.append(f"\n…and {len(r.findings) - limit} more in the full report.")
     lines += owasp.markdown(r)
+    lines += compliance.markdown(r)
     return "\n".join(lines) + "\n"
 
 
@@ -110,11 +116,20 @@ def to_html(r: ScanResult) -> str:
     parts.append("</div></div></div>")
     if r.notes:
         parts.append("<div class=card><b>Notes</b><ul>" + "".join(f"<li>{e(n)}</li>" for n in r.notes) + "</ul></div>")
+    if r.chains:
+        parts.append("<h2>Attack paths</h2>")
+        for ch in r.chains:
+            steps = "".join(f"<li><span class='s-{e(st['severity'])}'>{e(st['severity'])}</span> {e(st['title'])} <span class=loc>{e(st['location'])}</span></li>"
+                            for st in ch["steps"])
+            parts.append(f"<div class='card f {e(ch['severity'])}' style='margin:12px 0'><b class='s-{e(ch['severity'])}'>{e(ch['severity'].upper())}</b> "
+                         f"<b>{e(ch['title'])}</b><p class=sub>{e(ch['why'])}</p><ol>{steps}</ol><p><b>Break it:</b> {e(ch['fix'])}</p></div>")
     parts.append("<h2>Findings</h2><input id=q placeholder='Filter findings (text, severity, file, CWE)...' oninput=flt()>")
     for i, f in enumerate(r.findings):
         sev = f.severity.label
         fp = " fp" if f.verdict == "likely_false_positive" else ""
         meta = [*f.cwe, *f.owasp, f"engines: {', '.join(f.engines)}", f"confidence: {f.confidence}"]
+        if f.risk is not None:
+            meta.append(f"risk {f.risk}/100" + (f" ({'; '.join(f.risk_why)})" if f.risk_why else ""))
         if f.verdict:
             meta.append(f"AI: {f.verdict.replace('_', ' ')}")
         if f.cve:
@@ -172,4 +187,9 @@ def write_all(r: ScanResult, out_dir: str, formats=("json", "sarif", "html", "md
         paths["md"] = os.path.join(out_dir, "report.md")
         with open(paths["md"], "w") as fh:
             fh.write(to_markdown(r))
+    if "html" in formats and r.findings is not None and not r.incomplete:
+        for key in compliance.ORDER:      # one printable evidence report per framework
+            paths[f"compliance-{key}"] = os.path.join(out_dir, f"compliance-{key}.html")
+            with open(paths[f"compliance-{key}"], "w") as fh:
+                fh.write(compliance.to_html(r, key))
     return paths

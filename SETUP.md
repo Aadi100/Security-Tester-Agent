@@ -112,15 +112,28 @@ python -m unittest discover -s tests -t .      # or: python -m pytest -q
 ```
 
 They need no scanners, Docker or internet (engines are stubbed; local test servers are used). The web app tests
-run when the `web` and `dev` extras are installed (`pip install -e ".[web,dev]"`) and are skipped otherwise.
+run when the `web` and `dev` extras are installed (`pip install -e ".[web,dev]"`) and need a MongoDB on
+127.0.0.1:27017 (or `SECAGENT_MONGO_URI`); without one they are skipped. They delete the test databases they create.
 
 ## 9. The web app
+
+The web app keeps its data (admin login, scans, scope, test logins, schedules) in **MongoDB**, so install and start
+MongoDB first: on Ubuntu, follow MongoDB's "Install MongoDB Community Edition" guide and run
+`sudo systemctl enable --now mongod`; on Windows, install MongoDB Community Server and leave "Run as a service" ticked;
+or run it in Docker with `docker run -d --name mongo -p 127.0.0.1:27017:27017 -v mongo-data:/data/db mongo:7`.
+Keep MongoDB on 127.0.0.1 (the default): an open MongoDB is found by bots within hours.
 
 ```
 pip install -e ".[web]"
 export SECAGENT_WEB_PASSWORD='a long admin password'   # or leave unset: a random one is printed once at first start
 secagent serve                                          # http://127.0.0.1:8088
 ```
+
+MongoDB settings: `SECAGENT_MONGO_URI` (default `mongodb://127.0.0.1:27017`; put a user and password in it if your
+MongoDB has logins turned on, and keep it in the env file, not on the command line) and `SECAGENT_MONGO_DB` (default:
+`secagent_` plus a short code for the data folder). Reports and uploaded files still live in the data folder. If you
+used an older secagent, its `secagent.db` (SQLite) is copied into MongoDB at the first start and renamed to
+`secagent.db.imported`.
 
 On the dashboard, paste any website address into **Scan a website** to run a passive check straight away. Internal
 addresses (localhost, private networks, cloud metadata addresses) are refused until you add them under Scope &
@@ -333,6 +346,112 @@ In the web app, pick **Cloud account**, then **Kubernetes**, on the New scan pag
 4. Only if you must test on the computer itself (no Sandbox available, your own build): add `--windows-allow-host`,
    or set `SECAGENT_WINDOWS_ALLOW_HOST=1` for the web app. Installers are never run this way.
 
+## 19. Server self-check
+
+1. On the server itself: `secagent scan host://local --i-own-this` (as root, or with `sudo`, for the full check).
+2. From another computer: set up an SSH key login first (`ssh-copy-id deploy@your-server`), then
+   `secagent scan ssh://deploy@your-server --i-own-this` (`--ssh-key FILE` picks a key). Only key logins are used;
+   secagent never asks for or stores an SSH password.
+3. The web app's **Server** option checks the server the web app runs on, or another one over SSH using the web
+   app's own SSH setup (`SECAGENT_SSH_KEY` in its env file can point to a key kept just for audits).
+
+4. The log check needs to read /var/log/auth.log (or the journal) and the web server's access logs: root, or a user in
+   the `adm` group. Put the server on a daily schedule to be alerted about new break-ins and downloaded secret files.
+   `tests/practice/attack_my_lab.sh` makes real attack-looking log lines on your own practice server to try it out.
+
+## 20. Watching a domain
+
+1. `secagent scan domain://myshop.com --i-own-this` once, to see what's there today.
+2. In the web app: **New schedule**, type **Domain**, every day. Leave "Also alert me about every new subdomain and
+   newly open port" ticked, and set a chat webhook or email for the alerts.
+3. Installing `dnspython` (`pip install dnspython`) lets secagent see where each name points (CNAME records), which the
+   takeover check needs; without it, only addresses are checked.
+4. If the server can't reach crt.sh, only the common names are tried, and the scan says so.
+
+## 21. Teams, tickets and compliance reports
+
+1. Team: sign in as the owner (leave the user name empty), open **Team**, add each person with a role, and give them
+   their one-time password privately. **Activity log** shows who did what.
+2. GitHub issues: create a fine-grained token with "Issues: read and write" on the repository, put it in the server's
+   environment (`SECAGENT_GITHUB_TOKEN=...` in the env file), restart, then fill in **Settings → Tickets → GitHub**.
+3. Jira Cloud: create an API token at id.atlassian.com, put the account email and token in `SECAGENT_JIRA_EMAIL` and
+   `SECAGENT_JIRA_TOKEN`, then fill in the Jira site and project key under **Settings → Tickets**. Jira Data Center:
+   leave the email variable empty and use a personal access token.
+4. Compliance pages are written with every scan; open them from a scan's **Reports** tab and print to PDF.
+
 ## Exit codes
 
 `0` nothing at or above `--fail-on` · `1` findings at or above it · `2` error · `3` not authorized
+
+## 22. Deeper recon tools (optional)
+
+A domain scan uses these when they're installed (a local binary or `secagent setup` pulls the Docker image):
+
+- **subfinder** and **amass** find more subdomains (give subfinder API keys in its config for the most),
+- **dnsx** resolves them all quickly,
+- **httpx** reads each site's title, server and technologies,
+- **naabu** scans the top 1000 ports instead of the short built-in list.
+
+Without them the scan still runs on its built-in Python checks. They need outbound internet; naabu and httpx also
+work against servers you can already reach. They only look up and connect, never attack.
+
+## 23. Web-testing tools (round 21): Nikto, Wapiti, wafw00f
+
+At `safe` level and above on a website target, secagent will also use three well-known
+web-testing tools when they are installed:
+
+- **wafw00f** (`pip install wafw00f`) — detects whether a web application firewall sits in
+  front of the site, and names it. One finding, read-only.
+- **Nikto** (local `nikto`, or the pinned `hysnsec/nikto` Docker image) — the classic
+  web-server scanner: exposed files (`.env`, `.git`, backups), missing security headers,
+  outdated server software. Runs with `-ask no` so it never prompts.
+- **Wapiti** (`pip install wapiti3`) — a full web-application scanner that probes forms and
+  links for SQL injection, XSS, command injection, file inclusion and exposed backups with
+  harmless test values. At `active` level it enables its injection modules.
+
+None of them logs in by force, floods, or exploits. They are skipped (with a note) when the
+tool is not installed. Tune run time with `--option nikto_seconds=240 --option wapiti_seconds=300`.
+
+## 24. Code & dependency scanners (round 22): Bandit, detect-secrets, pip-audit, gosec
+
+On a `codebase` target these run at the gentlest (`passive`) level — they only read files:
+
+- **Bandit** (`pip install bandit`) — Python security linter: `shell=True`, hardcoded passwords, weak crypto (MD5),
+  unsafe YAML/pickle, and more. Runs at medium+ severity (`-ll`).
+- **detect-secrets** (`pip install detect-secrets`) — secrets committed in code: API keys, AWS keys, tokens, private
+  keys, high-entropy strings. Scans all files, not just git-tracked ones.
+- **pip-audit** (`pip install pip-audit`) — known CVEs in the project's Python dependencies, from every
+  `requirements*.txt` (and `pyproject.toml`/`poetry.lock`). Needs network for the vulnerability database.
+- **gosec** (binary, or the pinned `securego/gosec` Docker image) — Go security checker: command injection, weak
+  crypto, unhandled errors, hardcoded credentials. Runs with the network disabled.
+
+These complement Semgrep, Gitleaks and TruffleHog (already built in) with language-specific depth. Each is skipped
+(with a note) when its tool is missing or the codebase has no matching files.
+
+## 25. Server, container & cluster hardening (round 23): Lynis, Docker Bench, kube-bench
+
+Read-only hardening audits against industry benchmarks:
+
+- **Lynis** (`host://local` target; git clone https://github.com/CISOfy/lynis) — audits the local Linux server:
+  SSH config, firewall, kernel settings, file permissions, accounts, logging. Warnings become medium findings,
+  suggestions low. Runs best as root.
+- **Docker Bench** (`container`/`host` target; pinned `docker/docker-bench-security` image) — the CIS Docker
+  Benchmark for a Docker host: daemon, image and container settings. Needs the Docker socket.
+- **kube-bench** (`k8s://CONTEXT` target; pinned `aquasec/kube-bench` image) — the CIS Kubernetes Benchmark for a
+  cluster's control plane and nodes. FAIL → medium, WARN → low, each with the CIS remediation.
+
+Each is skipped (with a note) when its tool/image or the thing it audits isn't reachable.
+
+## 26. Binary, rule-based & mobile analysis (round 24): checksec, YARA, APKLeaks
+
+Read-only static analysis of compiled binaries, files and Android apps:
+
+- **checksec** (`pip install checksec.py`) — for each binary in the target, which exploit mitigations are built in
+  (RELRO, stack canary, NX, PIE, FORTIFY). Missing NX or canary is medium; missing RELRO/PIE is low.
+- **YARA** (`pip install yara-python`) — matches files against YARA rules. secagent ships a small high-signal
+  default set (web shells, reverse shells, committed private keys, base64-piped-to-shell). Point it at your own
+  rules with `--option yara_rules=/path/to/rules` (a file or a directory of `.yar`).
+- **APKLeaks** (`pip install apkleaks`, needs Java/jadx) — pulls URLs, endpoints, and secrets (API keys, tokens,
+  Firebase, AWS) out of an Android `.apk`. Secret-like results are high, endpoints low.
+
+Each is skipped (with a note) when its tool, Java/jadx, or a matching file is missing.

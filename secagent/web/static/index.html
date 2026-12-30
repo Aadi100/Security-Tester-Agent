@@ -15,9 +15,11 @@
     <a class="brand" href="#/"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span>secagent</a>
     <div class="stack-sm">
       <h1>Sign in</h1>
-      <p class="muted">Use the admin password for this server.</p>
+      <p class="muted">Team members use their user name. The owner can leave it empty.</p>
     </div>
-    <label class="field"><span>Admin password</span>
+    <label class="field"><span>User name</span>
+      <input id="login-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Leave empty for the owner"></label>
+    <label class="field"><span>Password</span>
       <input id="login-pw" type="password" autocomplete="current-password" required></label>
     <p id="login-err" class="form-error" role="alert"></p>
     <button class="btn primary lg" type="submit" id="login-go">Sign in</button>
@@ -33,7 +35,7 @@
   <aside class="side" id="side">
     <a class="brand" href="#/"><span class="mark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg></span>secagent</a>
     <nav id="nav" class="nav" aria-label="Main"></nav>
-    <div class="side-foot"><span id="version"></span><span>Authorized testing only</span></div>
+    <div class="side-foot"><span id="whoami" class="whoami"></span><span id="version"></span><span>Authorized testing only</span></div>
   </aside>
   <div class="scrim" id="scrim"></div>
   <main id="main" class="main" tabindex="-1"></main>

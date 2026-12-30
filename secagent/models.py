@@ -60,7 +60,7 @@ class Level(IntEnum):
             raise ValueError(f"unknown level {value!r}; use passive, safe or active") from exc
 
 
-TARGET_KINDS = ("url", "codebase", "desktop", "mobile", "container", "cloud")
+TARGET_KINDS = ("url", "codebase", "desktop", "mobile", "container", "cloud", "host", "domain")
 
 
 @dataclass
@@ -121,6 +121,8 @@ class Finding:
     engines: list[str] = field(default_factory=list)   # filled by triage when duplicates merge
     verdict: str | None = None    # AI triage: true_positive / likely_false_positive / needs_review
     ai_notes: str | None = None
+    risk: int | None = None       # 0-100, filled by risk.rank: how urgent this is here, beyond its severity
+    risk_why: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.severity = Severity.parse(self.severity)
@@ -183,6 +185,7 @@ class ScanResult:
     ai_used: bool = False
     notes: list[str] = field(default_factory=list)
     summary: str = ""
+    chains: list[dict] = field(default_factory=list)   # attack paths: findings that together are worse (risk.chains)
 
     def counts(self) -> dict[str, int]:
         out = {s.label: 0 for s in sorted(Severity, reverse=True)}

@@ -1,7 +1,8 @@
 """FastAPI backend for the secagent web app.
 
 Security of the app itself:
-- one admin password (scrypt-hashed), 12-hour sessions in an HttpOnly, SameSite=Strict cookie
+- an owner password (scrypt-hashed) plus team members with their own password and a role (admin, analyst, viewer);
+  12-hour sessions in an HttpOnly, SameSite=Strict cookie; every change is written to an activity log
 - every state-changing request must also send the header X-Requested-With: secagent (blocks cross-site forms)
 - failed logins are rate limited per IP
 - binds to 127.0.0.1 by default; put it behind HTTPS (Caddy/nginx) before exposing it
@@ -38,6 +39,13 @@ from .store import now as sch_now
 
 STATIC = Path(__file__).parent / "static"
 COOKIE = "sa_session"
+
+
+def now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+REPORT_FILES = ("report.html", "compliance-pci.html", "compliance-iso27001.html", "compliance-cis.html", "report.json", "report.sarif",
+                "report.md", "sbom.cdx.json")
 UPLOAD_EXT = {".zip", ".apk", ".aab", ".xapk", ".apks", ".ipa", ".exe", ".dll", ".msi", ".dmg", ".pkg", ".appimage", ".deb",
               ".rpm", ".jar", ".asar", ".so", ".dylib"}
 MAX_UPLOAD = int(os.environ.get("SECAGENT_WEB_MAX_UPLOAD_MB", "1024")) * 1024 * 1024
@@ -86,6 +94,20 @@ def check_target(target_type: str, target: str) -> str:
             raise HTTPException(400, "cloud accounts look like aws://, aws://PROFILE, gcp://PROJECT_ID, azure://SUBSCRIPTION_ID or k8s://CONTEXT")
         if target.startswith(("gcp://", "azure://")) and target.endswith("://"):
             raise HTTPException(400, "enter the project ID (Google Cloud) or subscription ID (Azure)")
+    elif target_type == "host":
+        from ..engines.builtin_host import parse_target
+        try:
+            parse_target(target)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+    elif target_type == "domain":
+        from ..engines.builtin_surface import parse_target as parse_domain
+        raw = target.strip()
+        raw = raw if raw.lower().startswith("domain://") else "domain://" + re.sub(r"^https?://", "", raw, flags=re.I).split("/")[0]
+        try:
+            target = "domain://" + parse_domain(raw)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
     elif target_type != "upload":
         raise HTTPException(400, "unknown target type")
     return target
@@ -94,6 +116,9 @@ def check_target(target_type: str, target: str) -> str:
 def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: bool = False, run_scheduler: bool = True) -> FastAPI:
     data_dir = data_dir or str(Path(os.environ.get("SECAGENT_HOME", Path.home() / ".secagent")) / "web")
     store = Store(data_dir)
+    if store.imported:
+        print(f"  secagent web: copied {store.imported} saved item(s) from the old SQLite file into MongoDB "
+              "(the old file is now secagent.db.imported)")
     store.mark_interrupted()
     runner = Runner(store, workers)
     scheduler = Scheduler(store, runner)
@@ -112,6 +137,14 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
     @app.middleware("http")
     async def headers(request: Request, call_next):
         resp = await call_next(request)
+        path = request.url.path
+        if path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS") and path not in ("/api/login",) \
+                and not path.startswith("/api/github/webhook") and not getattr(request.state, "logged", False) \
+                and getattr(request.state, "actor", None) and (resp.status_code < 400 or resp.status_code == 403):
+            words = (describe(request.method, path) or f"{request.method} {path}") + (" (refused)" if resp.status_code == 403 else "")
+            parts = path.split("/")
+            store.log_activity(request.state.actor, words, request.client.host if request.client else "", resp.status_code,
+                               parts[3] if len(parts) > 3 and parts[2] in ("scans", "schedules") else "")
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
         resp.headers.setdefault("X-Frame-Options", "DENY")
@@ -123,12 +156,52 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             resp.headers.setdefault("Cache-Control", "no-store")
         return resp
 
-    def user(request: Request) -> bool:
-        if not store.session_ok(request.cookies.get(COOKIE)):
+    ADMIN_WRITE = ("/api/scope", "/api/auth-profiles", "/api/github", "/api/users", "/api/tickets/config")
+    ADMIN_READ = ("/api/users", "/api/activity")
+    SELF_SERVICE = ("/api/logout", "/api/password")
+
+    def user(request: Request) -> dict:
+        u = store.session_user(request.cookies.get(COOKIE))
+        if not u:
             raise HTTPException(401, "log in first")
-        if request.method not in ("GET", "HEAD") and request.headers.get("x-requested-with") != "secagent":
+        request.state.actor = u
+        path, write = request.url.path, request.method not in ("GET", "HEAD")
+        if write and request.headers.get("x-requested-with") != "secagent":
             raise HTTPException(403, "missing X-Requested-With header")
-        return True
+        if write and u.get("must_change") and path not in SELF_SERVICE:
+            raise HTTPException(403, "change your temporary password first (Settings)")
+        role = u["role"]
+        if role != "admin":
+            if path.startswith(ADMIN_READ) or (write and path.startswith(ADMIN_WRITE)):
+                raise HTTPException(403, "only an admin can do this")
+            if role == "viewer" and write and path not in SELF_SERVICE:
+                raise HTTPException(403, "your role is viewer: you can look at results but not change anything")
+        return u
+
+    def audit(request: Request, action: str, target: str = "", status: int = 200) -> None:
+        request.state.logged = True
+        store.log_activity(getattr(request.state, "actor", None), action, request.client.host if request.client else "", status, target)
+
+    ACTIONS = [   # (method, path pattern, words) for the activity log; the most specific first
+        ("DELETE", r"/api/scans/[^/]+", "Deleted a scan"), ("POST", r"/api/scans/[^/]+/fixes", "Generated fixes"),
+        ("POST", r"/api/scans/[^/]+/fixes/pr", "Opened a fix pull request"), ("POST", r"/api/scans/[^/]+/deeper", "Started a deeper scan"),
+        ("POST", r"/api/quick", "Started a quick scan"), ("POST", r"/api/schedules/\d+/run", "Ran a schedule now"),
+        ("POST", r"/api/schedules/\d+/enabled", "Paused or resumed a schedule"), ("POST", r"/api/schedules/\d+/test-alert", "Sent a test alert"),
+        ("PUT", r"/api/schedules/\d+", "Changed a schedule"), ("DELETE", r"/api/schedules/\d+", "Deleted a schedule"),
+        ("DELETE", r"/api/scope/\d+", "Removed a scope entry"), ("POST", r"/api/scope/.+/verify", "Checked ownership proof"),
+        ("DELETE", r"/api/auth-profiles/\d+", "Deleted a test login"), ("DELETE", r"/api/github/repos/\d+", "Removed a GitHub repository"),
+        ("POST", r"/api/github/.*", "Changed GitHub settings"), ("POST", r"/api/logout", "Signed out"),
+        ("POST", r"/api/schedules", "Created a schedule"), ("POST", r"/api/auth-profiles", "Saved a test login"),
+        ("POST", r"/api/scans/[^/]+/rescan", "Rescanned"),
+        ("POST", r"/api/scope", "Changed the scope"), ("POST", r"/api/scans", "Started a scan"), ("POST", r"/api/users.*", "Changed the team"),
+        ("PUT", r"/api/users/\d+", "Changed the team"), ("DELETE", r"/api/users/\d+", "Changed the team"),
+    ]
+
+    def describe(method: str, path: str) -> str | None:
+        for m, rx, words in ACTIONS:
+            if m == method and re.fullmatch(rx, path):
+                return words
+        return None
 
     # ------------------------------------------------------------ auth
     @app.post("/api/login")
@@ -142,10 +215,14 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         if request.headers.get("x-requested-with") != "secagent":
             raise HTTPException(403, "missing X-Requested-With header")
         body = await request.json()
-        if not store.check_password(str(body.get("password", ""))):
+        name, pw = str(body.get("username") or "").strip().lower(), str(body.get("password", ""))
+        who = store.check_user(name, pw) if name and name != "owner" else (store.get_user(0) if store.check_password(pw) else None)
+        if not who:
             q.append(time.time())
-            raise HTTPException(401, "wrong password")
-        tok = store.new_session()
+            store.log_activity({"username": name or "owner"}, "Failed sign-in", ip, 401)
+            raise HTTPException(401, "wrong user name or password" if name else "wrong password")
+        store.log_activity(who, "Signed in", ip)
+        tok = store.new_session(who)
         response.set_cookie(COOKIE, tok, httponly=True, samesite="strict", secure=secure_cookie, max_age=12 * 3600, path="/")
         return {"ok": True}
 
@@ -156,19 +233,84 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         return {"ok": True}
 
     @app.get("/api/me")
-    def me(_=Depends(user)):
-        return {"version": __version__}
+    def me(u=Depends(user)):
+        return {"version": __version__, "user": {k: u.get(k) for k in ("id", "username", "name", "role")},
+                "must_change": bool(u.get("must_change"))}
 
     @app.post("/api/password")
-    async def change_password(request: Request, _=Depends(user)):
+    async def change_password(request: Request, u=Depends(user)):
         body = await request.json()
-        if not store.check_password(str(body.get("current", ""))):
-            raise HTTPException(401, "current password is wrong")
+        cur, new = str(body.get("current", "")), str(body.get("new", ""))
         try:
-            store.set_password(str(body.get("new", "")))
+            if u["id"] == 0:
+                if not store.check_password(cur):
+                    raise PermissionError("current password is wrong")
+                store.set_password(new)
+            else:
+                store.set_user_password(u["id"], cur, new)
+        except PermissionError as e:
+            raise HTTPException(401, str(e))
         except ValueError as e:
             raise HTTPException(400, str(e))
-        return {"ok": True, "note": "all sessions were signed out"}
+        audit(request, "Changed their password")
+        return {"ok": True, "note": "your sessions were signed out"}
+
+    # ------------------------------------------------------------ team and activity (admins)
+    @app.get("/api/users")
+    def users_list(_=Depends(user)):
+        return [store.get_user(0) | {"owner": True}] + store.list_users()
+
+    @app.post("/api/users")
+    async def users_add(request: Request, _=Depends(user)):
+        b = await request.json()
+        try:
+            uid, temp = store.create_user(str(b.get("username", "")), str(b.get("name", "")), str(b.get("role", "viewer")))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        audit(request, f"Added {b.get('username', '').strip().lower()} as {b.get('role')}")
+        return {"id": uid, "temporary_password": temp}
+
+    def member(uid: int) -> dict:
+        if uid == 0:
+            raise HTTPException(400, "the owner account can't be changed here; the owner changes their password under Settings")
+        m = store.get_user(uid)
+        if not m:
+            raise HTTPException(404, "no such member")
+        return m
+
+    @app.put("/api/users/{uid}")
+    async def users_edit(uid: int, request: Request, u=Depends(user)):
+        m = member(uid)
+        b = await request.json()
+        if uid == u["id"] and ("role" in b or b.get("disabled")):
+            raise HTTPException(400, "you can't change your own role or turn off your own account")
+        try:
+            store.update_user(uid, {k: b[k] for k in ("name", "role", "disabled") if k in b})
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        bits = [f"role {b['role']}" if "role" in b else "", "turned off" if b.get("disabled") else "turned on" if "disabled" in b else ""]
+        audit(request, f"Changed {m['username']}: " + ", ".join(x for x in bits if x) if any(bits) else f"Renamed {m['username']}")
+        return {"ok": True}
+
+    @app.post("/api/users/{uid}/reset")
+    def users_reset(uid: int, request: Request, _=Depends(user)):
+        m = member(uid)
+        temp = store.reset_user(uid)
+        audit(request, f"Reset the password of {m['username']}")
+        return {"temporary_password": temp}
+
+    @app.delete("/api/users/{uid}")
+    def users_del(uid: int, request: Request, u=Depends(user)):
+        m = member(uid)
+        if uid == u["id"]:
+            raise HTTPException(400, "you can't remove yourself")
+        store.delete_user(uid)
+        audit(request, f"Removed {m['username']}")
+        return {"ok": True}
+
+    @app.get("/api/activity")
+    def activity(limit: int = 200, user_name: str | None = None, q: str | None = None, before: str | None = None, _=Depends(user)):
+        return store.activity(limit, user_name, q, before)
 
     # ------------------------------------------------------------ engines
     @app.get("/api/engines")
@@ -202,6 +344,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             raise HTTPException(400, "confirm that you own this host or have written permission to test it")
         store.upsert("scope", {"host": host}, {"max_level": b.get("max_level", "safe"), "expires": b.get("expires") or None,
                                                "note": str(b.get("note", ""))[:300]}, auto_id=True)
+        audit(request, f"Added {host} to the scope (up to {b.get('max_level', 'safe')})", host)
         return {"ok": True}
 
     @app.delete("/api/scope/{sid}")
@@ -337,9 +480,15 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             private_guard(target)
         if target_type == "cloud" and not confirmed:
             raise HTTPException(400, "confirm this is your cloud account, or that you're authorized to audit it")
+        if target_type == "host" and not confirmed:
+            raise HTTPException(400, "confirm this is your server, or that you're authorized to audit it")
+        if target_type == "domain" and not confirmed:
+            raise HTTPException(400, "confirm this domain is yours, or that you're authorized to test it")
         if target_type == "upload" and (file is None or not file.filename):
             raise HTTPException(400, "choose a file to upload")
         sid = store.create_scan(file.filename if target_type == "upload" else target, target_type, level, opts)
+        audit(request, f"Started a {level} scan" + (" (confirmed as theirs)" if confirmed else ""),
+              file.filename if target_type == "upload" else target)
         if target_type == "upload":
             name = Path(file.filename).name.lower()
             ext = ".tar.gz" if name.endswith(".tar.gz") else Path(name).suffix
@@ -405,7 +554,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             raise HTTPException(404, "no such scan")
         s["options"] = {k: v for k, v in (s["options"] or {}).items() if k != "target_path"}
         d = store.dir / "scans" / sid
-        s["reports"] = [f for f in ("report.html", "report.json", "report.sarif", "report.md", "sbom.cdx.json") if (d / f).exists()]
+        s["reports"] = [f for f in REPORT_FILES if (d / f).exists()]
         return s
 
     @app.get("/api/scans/{sid}/findings")
@@ -415,7 +564,85 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
             raise HTTPException(404, "no report yet")
         data = json.loads(p.read_text())
         return {"findings": data["findings"], "engines": data["engines"], "notes": data["notes"], "plan": data["plan"],
-                "owasp": data.get("owasp") or []}
+                "owasp": data.get("owasp") or [], "chains": data.get("chains") or [],
+                "compliance": data.get("compliance") or []}
+
+    # ------------------------------------------------------------ tickets (GitHub issues, Jira)
+    from .. import tickets as tk
+
+    def ticket_cfgs() -> dict:
+        return {r["key"][8:]: r["value"] for r in store.find("config", {"key": {"$in": ["tickets_github", "tickets_jira"]}})}
+
+    @app.get("/api/tickets/config")
+    def tickets_config(_=Depends(user)):
+        out = {}
+        for kind, c in ticket_cfgs().items():
+            ready = bool(os.environ.get(c.get("token_env") or "")) and (kind != "jira" or not c.get("email_env") or bool(os.environ.get(c["email_env"])))
+            out[kind] = {**c, "ready": ready}
+        return out
+
+    @app.post("/api/tickets/config")
+    async def tickets_config_save(request: Request, _=Depends(user)):
+        try:
+            c = tk.validate_config(await request.json())
+        except tk.TicketError as e:
+            raise HTTPException(400, str(e))
+        store.upsert("config", {"key": f"tickets_{c['kind']}"}, {"value": c})
+        audit(request, f"Set up {'GitHub issues' if c['kind'] == 'github' else 'Jira'} tickets", c.get("repo") or f"{c.get('base')} {c.get('project')}")
+        return {"ok": True}
+
+    @app.delete("/api/tickets/config/{kind}")
+    def tickets_config_del(kind: str, request: Request, _=Depends(user)):
+        if kind not in ("github", "jira"):
+            raise HTTPException(404)
+        store.delete("config", {"key": f"tickets_{kind}"})
+        audit(request, f"Turned off {kind} tickets")
+        return {"ok": True}
+
+    @app.get("/api/scans/{sid}/tickets")
+    def scan_tickets(sid: str, _=Depends(user)):
+        out: dict = {}
+        for t in store.find("tickets", {"target": (store.get_scan(sid) or {}).get("target")}):
+            out.setdefault(t["fingerprint"], []).append({"kind": t["kind"], "url": t["url"]})
+        return out
+
+    @app.post("/api/scans/{sid}/tickets")
+    async def scan_tickets_make(sid: str, request: Request, _=Depends(user)):
+        from .scheduler import public_link
+        s = store.get_scan(sid)
+        p = store.dir / "scans" / sid / "report.json"
+        if not s or not re.match(r"^[a-f0-9]{12}$", sid) or not p.exists():
+            raise HTTPException(404, "no report yet")
+        b = await request.json()
+        cfg = ticket_cfgs().get(str(b.get("kind")))
+        if not cfg:
+            raise HTTPException(400, "set up GitHub or Jira tickets under Settings first")
+        findings = json.loads(p.read_text())["findings"]
+        fps = b.get("fingerprints")
+        chosen = [f for f in findings if f["fingerprint"] in set(fps)] if fps else tk.pick(findings, str(b.get("min_severity") or cfg["min_severity"]))
+        if not chosen:
+            return {"results": [], "created": 0, "existing": 0}
+        if len(chosen) > 50:
+            raise HTTPException(400, f"that's {len(chosen)} tickets; raise the minimum severity or pick findings (50 at most at once)")
+        try:
+            dest = tk.from_config(cfg)
+        except tk.TicketError as e:
+            raise HTTPException(400, str(e))
+        results, made, old = [], 0, 0
+        for f in chosen:
+            try:
+                url, created = dest.create(f, public_link(sid), s["target"])
+            except tk.TicketError as e:
+                results.append({"fingerprint": f["fingerprint"], "error": str(e)})
+                if len(results) == 1 and not made:
+                    raise HTTPException(502, str(e))     # the first one failed: settings are wrong, stop here
+                continue
+            made, old = made + created, old + (not created)
+            store.upsert("tickets", {"fingerprint": f["fingerprint"], "kind": cfg["kind"], "target": s["target"]},
+                         {"url": url, "scan_id": sid, "created": now_iso()})
+            results.append({"fingerprint": f["fingerprint"], "url": url, "created": created})
+        audit(request, f"Made {made} {'GitHub issue' if cfg['kind'] == 'github' else 'Jira ticket'}(s)" + (f", {old} already existed" if old else ""), s["target"])
+        return {"results": results, "created": made, "existing": old}
 
     # ------------------------------------------------------------ fixes
     from .fixes import FixJobs
@@ -477,12 +704,12 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
 
     @app.get("/api/scans/{sid}/{name}")
     def report_file(sid: str, name: str, _=Depends(user)):
-        if not re.match(r"^[a-f0-9]{12}$", sid) or name not in ("report.html", "report.json", "report.sarif", "report.md", "sbom.cdx.json"):
+        if not re.match(r"^[a-f0-9]{12}$", sid) or name not in REPORT_FILES:
             raise HTTPException(404)
         p = store.dir / "scans" / sid / name
         if not p.exists():
             raise HTTPException(404)
-        if name == "report.html":
+        if name.endswith(".html"):
             return HTMLResponse(p.read_text(), headers={
                 "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
                                            "frame-ancestors 'self'; sandbox allow-scripts"})
@@ -704,6 +931,8 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         else:
             level = "passive"
         confirmed = bool(b.get("confirmed"))
+        if target_type in ("host", "domain") and not confirmed:
+            raise HTTPException(400, "tick the box to confirm this is yours, or that you're authorized to test it")
         scope_precheck(target_type, target, level, confirmed)
         profile = b.get("profile", "standard")
         if profile not in ("quick", "standard", "deep"):

@@ -2,4 +2,4 @@
 
 Use only on systems you own or are authorized to test.
 """
-__version__ = "0.12.0"
+__version__ = "0.24.0"
