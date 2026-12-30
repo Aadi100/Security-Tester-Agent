@@ -598,7 +598,7 @@
           h("div.stack-sm", { style: "align-content:end" },
             check(h("input", { type: "checkbox", id: "t-sbom" }), "Also produce an SBOM (software bill of materials)"),
             check(h("input", { type: "checkbox", id: "t-offline" }), "Offline: skip vulnerability-database lookups"))),
-        check(h("input", { type: "checkbox", id: "t-ai" }), h("span", "AI triage with Claude ", h("span.muted", "(sends redacted findings and short code excerpts to the Claude API)")))),
+        check(h("input", { type: "checkbox", id: "t-ai" }), h("span", "AI triage with DeepSeek ", h("span.muted", "(sends redacted findings and short code excerpts to the DeepSeek API)")))),
       h("div.form-section",
         check(authorized, "I own this target or have written permission to test it."),
         err, h("div.form-actions", goBtn, h("span.muted.small", "You can leave this page; the scan keeps running."))));
@@ -882,7 +882,7 @@
   }
 
   // ------------------------------------------------------------------ fixes
-  const FIX_KIND = { rule: "Rule", dependency: "Upgrade", ai: "Claude" };
+  const FIX_KIND = { rule: "Rule", dependency: "Upgrade", ai: "DeepSeek" };
   function diffBlock(text) {
     return h("pre.diff", text.split("\n").filter((l, i, a) => i < a.length - 1 || l).map(l => {
       const cls = l.startsWith("+++") || l.startsWith("---") ? "meta" : l.startsWith("@@") ? "hunk" : l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : "ctx";
@@ -908,7 +908,7 @@
         catch (e) { toast(e.message, "err"); }
       }, "Starting");
       return h("div.stack", { style: "justify-items:center" },
-        check(ai, h("span", "Also ask Claude for the ones rules can't fix ", h("span.muted", st.ai_available ? "(sends the code around each finding to the Claude API)" : "(needs ANTHROPIC_API_KEY on the server)"))),
+        check(ai, h("span", "Also ask DeepSeek for the ones rules can't fix ", h("span.muted", st.ai_available ? "(sends the code around each finding to the DeepSeek API)" : "(needs DEEPSEEK_API_KEY on the server)"))),
         btn);
     }
     function render(st) {
@@ -938,7 +938,7 @@
       return h("div",
         h("div.panel-body.fix-head",
           h("div", h("b", `${st.fixes.length} checked fix${st.fixes.length > 1 ? "es" : ""}`),
-            h("p.muted.small", `On branch ${st.branch}. `, Object.entries(counts).map(([k, n]) => ({ rule: `${n} made by fix rules`, dependency: `${n} version upgrade${n > 1 ? "s" : ""}`, ai: `${n} written by Claude` })[k] || `${n} ${k}`).join(", "), ". Each file still parses and was scanned again after the change.")),
+            h("p.muted.small", `On branch ${st.branch}. `, Object.entries(counts).map(([k, n]) => ({ rule: `${n} made by fix rules`, dependency: `${n} version upgrade${n > 1 ? "s" : ""}`, ai: `${n} written by DeepSeek` })[k] || `${n} ${k}`).join(", "), ". Each file still parses and was scanned again after the change.")),
           h("div.row", h("a.btn", { href: `/api/scans/${s.id}/fixes.patch`, download: "" }, icon("download", "sm"), "Download patch"), prBtn)),
         st.pr_url ? h("div.panel-body", { style: "padding-top:0" }, h("div.callout.ok", icon("check"), h("div.grow", h("b", "Draft pull request opened"),
           h("a", { href: st.pr_url, target: "_blank", rel: "noopener noreferrer" }, st.pr_url)))) : null,
@@ -1125,7 +1125,7 @@
       h("div.form-section", h("div.title", h("b", "Options")),
         h("div.grid2", field("Depth", depth), field("Keep the last", keep, "Runs; older ones are deleted")),
         check(offline, "Offline: skip vulnerability-database lookups"),
-        check(ai, "AI triage with Claude on each run (sends redacted findings to the Claude API)")),
+        check(ai, "AI triage with DeepSeek on each run (sends redacted findings to the DeepSeek API)")),
       h("div.form-section",
         check(ok, "I own this target or have written permission to test it, now and on every scheduled run."),
         existing ? null : check(runNow, "Run the first scan now. It becomes the starting point for comparisons."),

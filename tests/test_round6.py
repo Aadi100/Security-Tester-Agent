@@ -180,7 +180,7 @@ class BranchTest(unittest.TestCase):
         fixes = [Fix("a.py", "Move the AWS key out of the code in a.py", "w", "secret.aws", "critical", kind="rule"),
                  Fix("b.py", "Fix: SQL | injection", "w", "code.py-sql-format", "high", kind="ai")]
         body = fixer.pr_body(fixes, "https://scanner.example/#/scan/1")
-        self.assertIn("1 fix(es) were written by Claude", body)
+        self.assertIn("1 fix(es) were written by DeepSeek", body)
         self.assertIn("Revoke each one", body)
         self.assertIn("SQL \\| injection", body)
 

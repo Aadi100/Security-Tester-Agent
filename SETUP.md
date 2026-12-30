@@ -9,7 +9,7 @@ cd security-agent
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e .                      # gives you the `secagent` command
-pip install -e ".[ai,dns,web]"        # optional: Claude triage, DNS checks, the web app
+pip install -e ".[ai,dns,web]"        # optional: DNS checks, the web app (AI triage needs only DEEPSEEK_API_KEY)
 ```
 
 Check what's available:
@@ -26,6 +26,8 @@ secagent setup --dry-run       # shows the plan first
 secagent setup --mode native   # no Docker: Gitleaks, TruffleHog, Trivy, Grype, Syft, Nuclei, Semgrep, Checkov, OSV-Scanner
 secagent setup --mode docker   # pulls every pinned image instead (also gives you ZAP and MobSF)
 secagent setup --only nuclei,trivy
+secagent scan ... --only trivy,nuclei   # engines you name MUST finish: if one is missing or fails, the scan
+                                       # stops with an error and shows no grade (nothing is swapped in quietly)
 secagent selftest              # runs each installed engine on built-in vulnerable samples: PASS means it really finds bugs
 ```
 
@@ -88,15 +90,14 @@ Use test accounts on a staging copy. Add a second user (`bob`) to check whether 
 orders, invoices or profile. The crawler only sends GET requests while logged in and skips links that look like
 logout, delete or cancel; add more to `exclude`. Session cookies and tokens are blanked out of every report.
 
-## 6. AI triage with Claude
+## 6. AI triage with DeepSeek
 
 ```
-pip install anthropic
-ant auth login            # or set ANTHROPIC_API_KEY
+export DEEPSEEK_API_KEY=...      # no extra package needed
 secagent scan ./my-project --ai              # --ai-effort low|medium|high
 ```
 
-Uses `claude-opus-5-5` (change with `SECAGENT_MODEL`). Each scan sends up to 60 findings in batches of 15, so cost
+Uses `deepseek-chat` (change with `SECAGENT_MODEL`; `DEEPSEEK_API_BASE` changes the address). If a call fails, the reason is shown in the scan notes. Each scan sends up to 60 findings in batches of 15, so cost
 grows with the number of findings; try `--profile quick` first.
 
 ## 7. Silence accepted risks
@@ -155,7 +156,7 @@ After=network-online.target docker.service
 [Service]
 User=secagent
 WorkingDirectory=/opt/security-agent
-EnvironmentFile=/etc/secagent.env        # SECAGENT_WEB_PASSWORD=..., SECAGENT_PW_ALICE=..., ANTHROPIC_API_KEY=...
+EnvironmentFile=/etc/secagent.env        # SECAGENT_WEB_PASSWORD=..., SECAGENT_PW_ALICE=..., DEEPSEEK_API_KEY=...
 ExecStart=/opt/security-agent/.venv/bin/secagent serve --secure-cookie
 Restart=on-failure
 
@@ -269,7 +270,7 @@ the static checks.
 ```
 secagent fix . --dry-run                              # write secagent-fixes/fixes.patch only
 secagent fix .                                        # commit the fixes on a new branch (secagent/fixes-<time>)
-secagent fix . --ai                                   # also ask Claude for fixes the rules can't make
+secagent fix . --ai                                   # also ask DeepSeek for fixes the rules can't make
 export GITHUB_TOKEN=...                               # a token that can push branches and open PRs
 secagent fix . --open-pr --repo my-org/my-app         # push the branch and open a draft PR
 secagent fix . --report secagent-report/report.json   # reuse an earlier scan instead of scanning again

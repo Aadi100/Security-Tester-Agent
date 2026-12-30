@@ -89,25 +89,24 @@ class FakeEngine(Engine):
         return [Finding(**f) if isinstance(f, dict) else f for f in self._f]
 
 
-def fake_response(payload, stop_reason="end_turn"):
-    return SimpleNamespace(stop_reason=stop_reason, stop_details=SimpleNamespace(category="cyber") if stop_reason == "refusal" else None,
-                           content=[SimpleNamespace(type="text", text=json.dumps(payload))])
+def fake_response(payload, finish="stop"):
+    """What DeepSeekClient.chat returns: (reply text, finish reason)."""
+    return (payload if isinstance(payload, str) else json.dumps(payload), finish)
 
 
 class FakeClient:
-    """Mimics client.beta.messages.create; returns queued responses and records calls."""
+    """Stands in for DeepSeekClient: returns queued replies and records calls."""
 
     def __init__(self, responses):
         self.responses = list(responses)
         self.calls = []
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
 
-    def _create(self, **kw):
-        self.calls.append(kw)
+    def chat(self, messages, max_tokens):
+        self.calls.append({"messages": messages, "max_tokens": max_tokens})
         r = self.responses.pop(0) if self.responses else fake_response({})
-        if callable(r):
-            return r(kw)
-        return r
+        if isinstance(r, Exception):
+            raise r
+        return r(messages) if callable(r) else r
 
 
 # ---------------------------------------------------------------- web server

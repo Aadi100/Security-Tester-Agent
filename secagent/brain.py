@@ -3,7 +3,7 @@
 Two modes:
 - rules (default): deterministic planning and the built-in explanations/fixes. No data leaves the machine
   except what the engines themselves fetch (vulnerability databases, rule packs).
-- ai (--ai): Claude plans within an allow-list and triages findings (true/false positive, plain-language
+- ai (--ai): DeepSeek plans within an allow-list and triages findings (true/false positive, plain-language
   explanation, concrete fix, patch). Code snippets sent to the API are redacted of anything that looks like
   a credential. The AI can never run commands: it only picks engine names that code then validates.
 """
@@ -11,13 +11,18 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 
 from .engines import Engine, ScanContext
 from .models import Finding, Level, Severity, Target, redact
 from .triage import clamp_ai_severity, code_context
 
-MODEL = os.environ.get("SECAGENT_MODEL", "claude-opus-5-5")
+MODEL = os.environ.get("SECAGENT_MODEL", "deepseek-chat")
+API_BASE = os.environ.get("DEEPSEEK_API_BASE", "https://api.deepseek.com").rstrip("/")
+MAX_OUT = 8000      # deepseek-chat accepts at most 8192 output tokens
+AI_TIMEOUT = 180
 PROFILES = {"quick": 2, "standard": 4, "deep": 5}   # max engine weight allowed per profile
 
 SYSTEM_PROMPT = """You are the triage lead inside secagent, a defensive security scanner that an operator runs \
@@ -81,6 +86,48 @@ def rule_followups(target: Target, findings: list[Finding], ran: set[str], cands
     return out
 
 
+class AIError(Exception):
+    """A DeepSeek call failed. `kind` is auth, rate, status, connection, cutoff or declined."""
+
+    def __init__(self, kind: str, message: str):
+        super().__init__(message)
+        self.kind = kind
+
+
+class DeepSeekClient:
+    """Minimal client for DeepSeek's OpenAI-compatible chat API. The key comes from DEEPSEEK_API_KEY and is never logged."""
+
+    def __init__(self, api_key: str, base: str = API_BASE, model: str = MODEL, timeout: int = AI_TIMEOUT):
+        self.api_key, self.base, self.model, self.timeout = api_key, base, model, timeout
+
+    def chat(self, messages: list[dict], max_tokens: int) -> tuple[str, str]:
+        """Returns (reply text, finish reason). Raises AIError."""
+        body = json.dumps({"model": self.model, "messages": messages, "max_tokens": min(max_tokens, MAX_OUT), "temperature": 0,
+                           "response_format": {"type": "json_object"}}).encode()
+        req = urllib.request.Request(self.base + "/chat/completions", data=body, method="POST", headers={
+            "Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                data = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise AIError("auth", "the DeepSeek API key is missing or invalid (set DEEPSEEK_API_KEY)") from None
+            if e.code == 402:
+                raise AIError("auth", "the DeepSeek account has no balance left") from None
+            if e.code == 429:
+                raise AIError("rate", "DeepSeek rate limit reached") from None
+            raise AIError("status", f"DeepSeek API error {e.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise AIError("connection", "could not reach the DeepSeek API") from None
+        except ValueError:
+            raise AIError("status", "DeepSeek sent an unreadable reply") from None
+        try:
+            choice = data["choices"][0]
+            return choice["message"]["content"] or "", choice.get("finish_reason") or ""
+        except (KeyError, IndexError, TypeError):
+            raise AIError("status", "DeepSeek sent an unexpected reply") from None
+
+
 class Brain:
     def __init__(self, use_ai: bool = False, effort: str = "medium", log=print, client=None):
         self.log = log
@@ -90,71 +137,41 @@ class Brain:
         self.ai_error: str | None = None
         if use_ai:
             if client is None:
-                try:
-                    import anthropic  # noqa: F401
-                    self.client = anthropic.Anthropic()
-                except ImportError:
-                    self.ai_error = "the anthropic package is not installed (pip install anthropic)"
-                except Exception as e:  # noqa: BLE001  (missing credentials etc.)
-                    self.ai_error = f"could not start the Claude client: {e}"
+                key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+                if key:
+                    self.client = DeepSeekClient(key)
+                else:
+                    self.ai_error = "DEEPSEEK_API_KEY is not set"
             self.ai = self.client is not None
 
-    # ------------------------------------------------------------ Claude call
-    def _ask(self, prompt: str, schema: dict, max_tokens: int = 16000) -> dict | None:
+    # ------------------------------------------------------------ DeepSeek call
+    def _ask(self, prompt: str, schema: dict, max_tokens: int = MAX_OUT) -> dict | None:
+        """One JSON reply that has all the schema's required keys, or None with self.ai_error saying why."""
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt + "\n\nReply with a single JSON object that follows this JSON schema exactly, "
+                                                 "and nothing else:\n" + json.dumps(schema)}]
         try:
-            import anthropic
-        except ImportError:   # a test double client can run without the SDK
-            anthropic = None
-        if anthropic is None:
-            try:
-                resp = self._create(prompt, schema, max_tokens)
-            except Exception as e:  # noqa: BLE001
-                self.ai_error = f"AI call failed: {e}"
-                return None
-            return self._parse(resp)
+            text, finish = self.client.chat(messages, max_tokens)
+        except AIError as e:
+            self.ai_error = str(e)
+            if e.kind == "auth":
+                self.ai = False
+            return None
+        if finish == "length":
+            self.ai_error = "an AI triage batch was cut off, so it was not used"
+            return None
+        if finish == "content_filter":
+            self.ai_error = "DeepSeek declined one batch, so it was not used"
+            return None
         try:
-            resp = self._create(prompt, schema, max_tokens)
-        except anthropic.AuthenticationError:
-            self.ai_error = "Claude credentials are missing or invalid (run `ant auth login` or set ANTHROPIC_API_KEY)"
-            self.ai = False
-            return None
-        except anthropic.RateLimitError:
-            self.ai_error = "Claude rate limit reached; used the built-in triage for the rest"
-            return None
-        except anthropic.APIStatusError as e:
-            self.ai_error = f"Claude API error {e.status_code}: {e.message}"
-            return None
-        except anthropic.APIConnectionError:
-            self.ai_error = "could not reach the Claude API"
-            return None
-        return self._parse(resp)
-
-    def _create(self, prompt: str, schema: dict, max_tokens: int):
-        # Server-side fallback: if a safety classifier declines (security text can trip the cyber classifier),
-        # the API retries on Anthropic's recommended model for that category inside the same call.
-        return self.client.beta.messages.create(
-            model=MODEL,
-            max_tokens=max_tokens,
-            system=SYSTEM_PROMPT,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": schema}},
-            messages=[{"role": "user", "content": prompt}],
-        )
-
-    def _parse(self, resp) -> dict | None:
-        if resp.stop_reason == "refusal":
-            cat = getattr(getattr(resp, "stop_details", None), "category", None)
-            self.ai_error = f"Claude declined one batch (category: {cat}); built-in triage used for it"
-            return None
-        if resp.stop_reason == "max_tokens":
-            self.ai_error = "an AI triage batch was cut off; built-in triage used for it"
-            return None
-        text = next((b.text for b in resp.content if b.type == "text"), "")
-        try:
-            return json.loads(text)
+            data = json.loads(text)
         except ValueError:
+            data = None
+        if not isinstance(data, dict) or any(k not in data for k in schema.get("required", [])):
+            self.ai_error = "DeepSeek's reply did not match the expected format, so it was not used"
             return None
+        return data
 
     # ------------------------------------------------------------ planning
     def plan(self, target: Target, level: Level, cands: list[tuple[Engine, bool, str]], profile: str,

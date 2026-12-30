@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -179,15 +180,13 @@ class BrainTest(unittest.TestCase):
         engines[1].builtin = engines[2].builtin = False
         engines[1].available = engines[2].available = lambda ctx=None: (True, "local")
         ctx = ScanContext(t, Level.PASSIVE, tempfile.mkdtemp(), log=quiet)
-        client = FakeClient([fake_response({"engines": [{"name": "semgrep", "reason": "code"}], "focus": ["auth"]})])
+        client = FakeClient([fake_response({"engines": [{"name": "semgrep", "reason": "code"}, {"name": "not-allowed", "reason": "x"}], "focus": ["auth"]})])
         plan = Brain(use_ai=True, client=client, log=quiet).plan(t, Level.PASSIVE, eligible(engines, t, Level.PASSIVE, ctx), "standard")
         self.assertEqual(plan.engines, ["builtin-code", "semgrep"], "built-in engine is always kept")
         self.assertEqual(plan.focus, ["auth"])
         call = client.calls[0]
-        self.assertEqual(call["model"], "claude-opus-5-5")
-        self.assertEqual(call["fallbacks"], "default")
-        enum = call["output_config"]["format"]["schema"]["properties"]["engines"]["items"]["properties"]["name"]["enum"]
-        self.assertEqual(sorted(enum), ["builtin-code", "semgrep", "trivy"], "AI can only pick allow-listed engines")
+        self.assertIn('"enum": ["builtin-code", "semgrep", "trivy"]', call["messages"][1]["content"], "schema lists only allowed engines")
+        self.assertNotIn("not-allowed", plan.engines, "an engine outside the allow-list is dropped")
         shutil.rmtree(root)
 
     def test_triage_updates_and_resists_injection(self):
@@ -202,19 +201,35 @@ class BrainTest(unittest.TestCase):
         self.assertEqual(fs[0].severity, Severity.HIGH, "AI can lower by one level at most")
         self.assertEqual((fs[1].severity, fs[1].fix, fs[1].verdict), (Severity.HIGH, "do x", "true_positive"))
         self.assertTrue(fs[1].patch.startswith("---"))
-        sent = client.calls[0]["messages"][0]["content"]
+        sent = client.calls[0]["messages"][1]["content"]
         self.assertNotIn("AKIAIOSFODNN7EXAMPLQ", sent, "secrets are redacted before leaving the machine")
 
-    def test_refusal_falls_back(self):
+    def test_declined_batch_is_reported_not_used(self):
         fs = [F(rule_id="code.x", title="x", severity=Severity.HIGH, location="b.py:2", description="orig")]
-        b = Brain(use_ai=True, client=FakeClient([fake_response({}, "refusal")]), log=quiet)
+        b = Brain(use_ai=True, client=FakeClient([fake_response({}, "content_filter")]), log=quiet)
         b.triage(fs, None, [])
         self.assertEqual(fs[0].description, "orig")
         self.assertIn("declined", b.ai_error)
 
-    def test_no_ai_without_sdk_or_client(self):
+    def test_no_ai_without_key(self):
         b = Brain(use_ai=False)
         self.assertFalse(b.ai)
+        with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": ""}):
+            b = Brain(use_ai=True)
+        self.assertFalse(b.ai)
+        self.assertIn("DEEPSEEK_API_KEY", b.ai_error)
+
+    def test_bad_replies_and_errors_say_why(self):
+        from secagent.brain import AIError
+        schema = {"required": ["items"]}
+        for reply, want in [(fake_response("not json"), "format"), (fake_response({"other": 1}), "format"),
+                            (fake_response({"items": []}, "length"), "cut off"), (AIError("rate", "DeepSeek rate limit reached"), "rate limit")]:
+            b = Brain(use_ai=True, client=FakeClient([reply]), log=quiet)
+            self.assertIsNone(b._ask("p", schema))
+            self.assertIn(want, b.ai_error)
+        b = Brain(use_ai=True, client=FakeClient([AIError("auth", "bad key")]), log=quiet)
+        b._ask("p", schema)
+        self.assertFalse(b.ai, "a bad key switches AI off for the rest of the scan")
 
 
 class AgentTest(unittest.TestCase):
@@ -238,6 +253,24 @@ class AgentTest(unittest.TestCase):
         sarif = to_sarif(res)
         self.assertEqual(sarif["version"], "2.1.0")
         self.assertTrue(all("partialFingerprints" in r for r in sarif["runs"][0]["results"]))
+        shutil.rmtree(root, ignore_errors=True)
+
+    def test_selected_engine_that_fails_gives_error_and_no_grade(self):
+        root = make_codebase()
+        from secagent.engines.builtin_code import BuiltinCode
+        for picked in (FakeEngine("trivy", error=RuntimeError("boom")), FakeEngine("trivy")):
+            engines = [BuiltinCode(), picked]
+            if picked._err is None:
+                picked.available = lambda ctx=None: (False, "not installed; run secagent setup")
+            res = run_scan(root, ScanOptions(only={"builtin-code", "trivy"}), log=quiet, engines=engines, brain=Brain(use_ai=False))
+            self.assertEqual(res.grade(), "?", "no grade when a selected engine failed")
+            self.assertIn("trivy", res.incomplete)
+            self.assertTrue(res.summary.startswith("Could not scan"))
+        ok = run_scan(root, ScanOptions(only={"builtin-code"}), log=quiet, engines=[BuiltinCode()], brain=Brain(use_ai=False))
+        self.assertNotEqual(ok.grade(), "?")
+        notpicked = run_scan(root, ScanOptions(), log=quiet, engines=[BuiltinCode(), FakeEngine("trivy", error=RuntimeError("boom"))],
+                             brain=Brain(use_ai=False))
+        self.assertNotEqual(notpicked.grade(), "?", "an engine nobody selected can still fail without blocking the scan")
         shutil.rmtree(root, ignore_errors=True)
 
     def test_followup_runs_gitleaks_when_secrets_found(self):

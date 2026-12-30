@@ -663,7 +663,7 @@ def create_app(data_dir: str | None = None, workers: int = 2, secure_cookie: boo
         row = fixjobs.repo_row(s["target"]) if s["target_type"] == "git" else None
         st["github_repo"] = row["full_name"] if row else None
         st["token_ready"] = bool(row and row.get("token_env") and os.environ.get(row["token_env"]))
-        st["ai_available"] = bool(os.environ.get("ANTHROPIC_API_KEY"))
+        st["ai_available"] = bool(os.environ.get("DEEPSEEK_API_KEY"))
         return st
 
     @app.post("/api/scans/{sid}/fixes")

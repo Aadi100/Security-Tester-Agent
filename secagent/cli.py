@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--scope", help="path to scope file (default ./secagent-scope.toml or ~/.secagent/scope.toml)")
         sp.add_argument("--profile", default="standard", choices=["quick", "standard", "deep"])
         sp.add_argument("--type", dest="kind", choices=["url", "codebase", "desktop", "mobile", "container"], help="override target detection")
-        sp.add_argument("--ai", action="store_true", help="use Claude to plan and triage (sends redacted findings and code excerpts to the Claude API)")
+        sp.add_argument("--ai", action="store_true", help="use DeepSeek to plan and triage (sends redacted findings and code excerpts to the DeepSeek API)")
         sp.add_argument("--ai-effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
         sp.add_argument("--offline", action="store_true", help="no internet lookups (OSV, rule registries)")
         sp.add_argument("--no-docker", action="store_true", help="never use Docker images; only local binaries and built-ins")
@@ -523,7 +523,7 @@ def cmd_fix(a) -> int:
         return EXIT_OK
     print(f"\n{len(fixes)} fix(es), each checked by re-scanning the changed file:")
     for f in fixes:
-        print(f"  {f.severity.upper():<8} {f.title}  [{'Claude' if f.kind == 'ai' else f.kind}]")
+        print(f"  {f.severity.upper():<8} {f.title}  [{'DeepSeek' if f.kind == 'ai' else f.kind}]")
     patch = fixer.combined_patch(fixes)
     if a.dry_run:
         fixer.save(fixes, a.out, patch)

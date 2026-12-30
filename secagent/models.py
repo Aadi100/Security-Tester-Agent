@@ -186,6 +186,7 @@ class ScanResult:
     notes: list[str] = field(default_factory=list)
     summary: str = ""
     chains: list[dict] = field(default_factory=list)   # attack paths: findings that together are worse (risk.chains)
+    required_failures: list[str] = field(default_factory=list)   # engines the user picked by name that did not finish
 
     def counts(self) -> dict[str, int]:
         out = {s.label: 0 for s in sorted(Severity, reverse=True)}
@@ -201,7 +202,9 @@ class ScanResult:
 
     @property
     def incomplete(self) -> str | None:
-        """Why the scan could not run at all (no engine finished), else None. Such a scan must never look clean."""
+        """Why the scan could not run (an engine the user picked failed, or no engine finished), else None. Such a scan must never look clean."""
+        if self.required_failures:
+            return "the engine(s) you selected did not finish: " + "; ".join(self.required_failures)
         if any(r.status == "ok" for r in self.runs) or self.findings:
             return None
         errs = [r.message for r in self.runs if r.status in ("error", "timeout") and r.message]

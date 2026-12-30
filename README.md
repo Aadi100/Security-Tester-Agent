@@ -2,7 +2,7 @@
 
 One command checks a **website**, a **codebase**, a **desktop app** or a **mobile app** for vulnerabilities,
 leaked secrets and risky settings. It runs the professional open-source scanners that the industry relies on,
-merges what they find, and (optionally) asks Claude to separate real issues from noise and write the fix.
+merges what they find, and (optionally) asks DeepSeek to separate real issues from noise and write the fix.
 
 > **Use it only on systems you own or have written permission to test.** Web scans are read-only unless you
 > list the site in a scope file, and the intrusive level also needs proof that you control the domain.
@@ -45,14 +45,14 @@ your chosen severity turns up, or when a run fails (for example because a scope 
 ## How it works
 
 ```
-target ──► detect type ──► authorization gate ──► plan (rules or Claude) ──► engines in parallel
+target ──► detect type ──► authorization gate ──► plan (rules or DeepSeek) ──► engines in parallel
                                                                                    │
 report.html / .json / .sarif / .md ◄── score ◄── AI triage + fixes ◄── merge/dedupe ◄── follow-up pass
 ```
 
 - **The brain** picks engines for the target, runs a follow-up pass when results call for it (for example, secrets
   found → check git history with Gitleaks), merges duplicates across engines, and ranks by real risk.
-- **With `--ai`** Claude also plans within an allow-list, marks each finding as real / likely false positive,
+- **With `--ai`** DeepSeek also plans within an allow-list, marks each finding as real / likely false positive,
   explains it in plain words and writes a concrete fix and a patch. It can never run commands, and it can lower a
   severity by at most one level, so a comment planted in code can't hide a critical issue.
 - **Engines** (each optional; built-ins always run):
@@ -145,7 +145,7 @@ secagent scan build/Debug-iphonesimulator/Shop.app --ios-simulator auto --ios-wa
 have checked out alone. Fix rules (no AI) handle the common cases: `yaml.load` to `yaml.safe_load`, TLS checks
 turned back on, debug mode read from an environment variable, hardcoded keys moved to environment variables, the
 JWT `none` algorithm removed, workflow tokens cut to read-only, and vulnerable packages bumped to the fixed
-release in `requirements.txt` or `package.json`. With `--ai`, Claude proposes a fix for the rest (SQL built from
+release in `requirements.txt` or `package.json`. With `--ai`, DeepSeek proposes a fix for the rest (SQL built from
 strings, shell commands and so on), seeing only the code around each finding.
 
 Every fix is checked before it is kept: the file must still parse, the finding must be gone when the file is
@@ -426,11 +426,10 @@ build on new high/critical findings (`--baseline` keeps old findings from blocki
 
 ## AI triage and privacy
 
-`--ai` sends redacted findings and short code excerpts (about 12 lines around each finding) to the Claude API.
+`--ai` sends redacted findings and short code excerpts (about 12 lines around each finding) to the DeepSeek API (a third-party service: do not use `--ai` on code you may not share).
 Anything that looks like a credential is masked first. Without `--ai`, nothing leaves your machine except package
 names/versions sent to OSV.dev (skip with `--offline`) and what the engines themselves download (rule packs,
-vulnerability databases). If Claude declines a batch, the scan carries on with the built-in triage. Security
-teams that hit Claude's cyber safeguards often can apply to Anthropic's Cyber Verification Program.
+vulnerability databases). If a DeepSeek call fails, the scan notes say why and that batch is not used.
 
 ## What this is and isn't
 

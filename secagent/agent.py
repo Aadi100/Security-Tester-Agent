@@ -223,13 +223,28 @@ def run_scan(raw_target: str, opts: ScanOptions, log=print, engines=None, brain:
         import shutil
         shutil.rmtree(workdir, ignore_errors=True)
 
+    # Engines the user picked by name must work: no quiet substitute, no grade if one of them failed.
+    required_failures = []
+    for name in sorted(opts.only):
+        ran = [r for r in runs if r.engine == name]
+        if ran and ran[-1].status == "ok":
+            continue
+        if ran:
+            why = ran[-1].message or ran[-1].status
+        elif name in by:
+            why = next((how for e, ok, how in cands if e.name == name and not ok), "it did not run")
+        else:
+            why = "it does not apply to this target"
+        required_failures.append(f"{name} ({why})")
+
     notes.extend(n for n in ctx.options.get("engine_notes", []) if n not in notes)
     if ctx.options.get("artifacts", {}).get("sbom"):
         notes.append(f"Software bill of materials (CycloneDX): {ctx.options['artifacts']['sbom']}")
     result = ScanResult(target=target, level=level, findings=merged, runs=runs, plan=plan.to_list(),
                         started=started.isoformat(timespec="seconds"),
                         finished=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                        ai_used=brain.ai, notes=notes, chains=attack_paths)
+                        ai_used=brain.ai, notes=notes, chains=attack_paths,
+                        required_failures=required_failures)
     if result.incomplete:
         result.notes.insert(0, f"Could not scan: {result.incomplete}")
     result.summary = brain.summary(target, merged, result.score(), result.grade())
